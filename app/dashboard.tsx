@@ -1,10 +1,10 @@
 "use client";
 
-import { Plus, RotateCcw, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  categories, dateKey, displayDate, getUpcomingActivities,
+  categories, dateKey, getUpcomingActivities,
   moneyFormatter, timeKey, timeZone,
 } from "./activities";
 import type { Activity, Category, Kind } from "./activities";
@@ -17,6 +17,7 @@ import { DashboardRecords } from "./reference/crm-agenda";
 import { logoutAll, logoutCurrent, refreshSession } from "./auth/actions";
 import { insertActivity, refreshDashboard, setActivityCompleted, updateBalance } from "./data-actions";
 import type { getDashboardData } from "./data";
+import { FinanceScreen } from "./finance/finance-screen";
 import { LumenTaskCard } from "./reference/lumen-task-card";
 
 type ActivityFilter = Kind | "Todas";
@@ -193,8 +194,9 @@ type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
 export function Dashboard({ initialTime, profile, initialData }: { initialTime: string; profile: Profile; initialData: DashboardData }) {
   const [currentTime, setCurrentTime] = useState(() => new Date(initialTime));
   const [data, setData] = useState(initialData);
-  const { activities, balance, renewedAt } = data;
+  const { activities, balance, balanceBase } = data;
   const saving = useRef(false);
+  const dataRevision = useRef(0);
   const [screen, setScreen] = useState<Screen>("Dashboard");
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("Todas");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -209,7 +211,10 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     function refresh() {
       if (saving.current) return;
       saving.current = true;
-      void refreshDashboard().then(setData).catch(() => undefined)
+      const revision = dataRevision.current;
+      void refreshDashboard().then((nextData) => {
+        if (dataRevision.current === revision) setData(nextData);
+      }).catch(() => undefined)
         .finally(() => { saving.current = false; });
     }
     window.addEventListener("focus", refresh);
@@ -290,15 +295,16 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
       <DashboardHeader profile={profile} currentPage={screen} onPageChange={selectScreen}
         isDark={theme === "dark"} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} />
       <main className="content" id="content">
-        {screen !== "Dashboard" && screen !== "Finanças" && (
+        {screen !== "Dashboard" && screen !== "Gastos" && screen !== "Categorias" && (
           <div className="page-heading">
             <div><h2 className="page-title">{screen}</h2><p>{todayLabel}</p></div>
             {screen !== "Configurações" && <button className="primary-button" type="button" onClick={() => setDialog("activity")}><Plus size={18} /> Nova atividade</button>}
           </div>
         )}
-        {(screen === "Dashboard" || screen === "Finanças") && (
+        {screen === "Dashboard" && (
           <ExpenseSummaryCard title="Saldo disponível" totalAmountCents={balance}
-            subtitle={"Saldo inicial: " + moneyFormatter.format(balance / 100)}
+            subtitle={"Saldo inicial: " + moneyFormatter.format(balanceBase / 100)}
+            isAmountNegative={balance < 0}
             actionSlot={
               <Button type="button" onClick={() => setDialog("balance")}
                 className="mt-6 h-12 rounded-2xl bg-white/38 px-6 text-sm text-[#ff6500] shadow-[0_10px_24px_rgba(255,255,255,0.14)] backdrop-blur-sm hover:scale-[1.02] hover:bg-white/48 hover:text-[#e45f00] hover:shadow-[0_12px_28px_rgba(255,255,255,0.18)] sm:text-base">
@@ -327,7 +333,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
           </section>
         )}
         {screen === "Tarefas" && <ActivityList key={activityFilter + activities.length} activities={activities} today={today} filter={activityFilter} onFilterChange={setActivityFilter} onToggle={toggleActivity} />}
-        {screen === "Finanças" && renewedAt && <p className="cycle-state"><RotateCcw size={16} /> Último ciclo iniciado em {displayDate(renewedAt)}</p>}
+        {(screen === "Gastos" || screen === "Categorias") && <FinanceScreen section={screen} data={data} onData={(nextData) => { dataRevision.current++; setData(nextData); }} /> }
       </main>
       <div className={feedback ? "toast" : "sr-only"} role="status">{feedback}</div>
       <Dialog open={dialog === "balance"} onClose={() => setDialog(null)} title="Atualizar saldo">{dialog === "balance" && <BalanceForm onSave={saveBalance}/>}</Dialog>

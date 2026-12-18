@@ -1,13 +1,16 @@
 "use client";
 
 import {
+  ChevronDown,
   ListTodo,
+  Receipt,
+  Tags,
   LayoutDashboard,
   Settings,
   WalletCards,
   X,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { Button } from "./button";
 import type { DashboardPageKey } from "./finance-header";
 
@@ -31,7 +34,6 @@ interface MenuItem {
 const menuItems: MenuItem[] = [
   { icon: LayoutDashboard, label: "Dashboard" },
   { icon: ListTodo, label: "Tarefas" },
-  { icon: WalletCards, label: "Finanças" },
 ];
 
 // Pega as duas primeiras letras do nome para montar o avatar textual.
@@ -56,6 +58,9 @@ export function DashboardMenu({
   mode = "overlay",
 }: DashboardMenuProps) {
   const isPersistent = mode === "persistent";
+  const financeActive = currentPage === "Gastos" || currentPage === "Categorias";
+  const [financeExpanded, setFinanceExpanded] = useState<boolean | null>(null);
+  const showFinance = financeExpanded ?? financeActive;
 
   // Renderiza a página de configurações dentro do dashboard.
   // O fluxo continua igual às outras páginas: sem trocar de rota.
@@ -159,6 +164,24 @@ export function DashboardMenu({
                 </Button>
               );
             })}
+            <Button type="button" variant="ghost" aria-expanded={showFinance}
+              onClick={() => setFinanceExpanded(!showFinance)}
+              className={`h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left ${financeActive ? "bg-orange-500/15 text-slate-950" : "text-slate-500 hover:bg-white/42 hover:text-slate-950"}`}>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/36 shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+                <WalletCards size={20} strokeWidth={2.1} />
+              </span>
+              <span className="flex-1 text-sm font-semibold">Finanças</span>
+              <ChevronDown size={16} className={`transition-transform ${showFinance ? "rotate-180" : ""}`} />
+            </Button>
+            {showFinance && <div className="ml-8 space-y-1 border-l border-current/10 pl-3">
+              {([{ label: "Gastos", icon: Receipt }, { label: "Categorias", icon: Tags }] as const).map(({ label, icon: Icon }) =>
+                <Button key={label} type="button" variant="ghost" aria-current={currentPage === label ? "page" : undefined}
+                  onClick={() => onPageChange(label)}
+                  className={`h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold ${currentPage === label ? "bg-orange-500/20 text-slate-950" : "text-slate-500 hover:bg-white/42 hover:text-slate-950"}`}>
+                  <Icon size={18} strokeWidth={2.1} />{label}
+                </Button>
+              )}
+            </div>}
           </nav>
 
           <div className="rounded-[26px] bg-white/55 p-3 shadow-[0_14px_38px_rgba(255,136,0,0.1),0_14px_38px_rgba(15,23,42,0.09)]">

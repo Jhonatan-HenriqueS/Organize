@@ -1,0 +1,54 @@
+@keyframes finance-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes finance-modal-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(12px) scale(.98); }
+}
+.finance-module .animate-category-modal-enter { animation: finance-modal-in 180ms ease-out forwards; }
+.finance-module .animate-category-modal-exit { animation: finance-modal-out 180ms ease-in forwards; }
+.finance-module .scrollbar-invisible { scrollbar-width: none; }
+.finance-module .scrollbar-invisible::-webkit-scrollbar { display: none; }
+.finance-module .finance-color-picker { width: 100%; height: 145px; }
+
+.finance-module { color-scheme: light; --radius-md: .65rem; --muted-foreground: #64748b; --ref-foreground: #0f172a; --ref-muted: #fff3e6; --ref-popover: #fffaf5; --primary: #ff7300; }
+.finance-module .finance-overlay { position: fixed; }
+.finance-module [data-slot="calendar"] { color: #0f172a; }
+[data-slot="popover-content"]:has([data-variant="whiteAction"]) { color-scheme: light; }
+[data-slot="popover-content"] [data-variant="ghost"]:focus-visible { outline-color: #ff7300; }
+
+.shell[data-theme="dark"] .finance-module section.bg-white,
+.shell[data-theme="dark"] .finance-module div.bg-white { background: var(--panel); }
+.shell[data-theme="dark"] .finance-module section.bg-white :is(.text-slate-950,.text-slate-600),
+.shell[data-theme="dark"] .finance-module div.bg-white :is(.text-slate-950,.text-slate-600) { color: var(--text); }
+.shell[data-theme="dark"] .finance-module section.bg-white .text-slate-500,
+.shell[data-theme="dark"] .finance-module div.bg-white .text-slate-500 { color: var(--muted); }
+.shell[data-theme="dark"] .finance-module section.bg-white :is(article,div)[class*="bg-orange-50/"],
+.shell[data-theme="dark"] .finance-module div.bg-white :is(article,div)[class*="bg-orange-50/"] { background: var(--input); }
+.shell[data-theme="dark"] .finance-module section.bg-white [data-variant="glassIcon"] { background: var(--tint); color: var(--text); }
+.shell[data-theme="dark"] .finance-module section.bg-white [data-variant="translucentAction"] { background: var(--input); color: var(--text); }
+.shell[data-theme="dark"] .finance-module .finance-overlay { color-scheme: dark; }
+.shell[data-theme="dark"] .finance-module .finance-overlay .animate-category-modal-enter,
+.shell[data-theme="dark"] .finance-module .finance-overlay .animate-category-modal-exit { background: #1d1b23ed; }
+.shell[data-theme="dark"] .finance-module .finance-overlay [class*="pointer-events-none absolute inset-0"] { background: radial-gradient(circle at 0% 0%, #ff8b0026, transparent 40%), linear-gradient(145deg,#211f28e8,#18161fea); }
+.shell[data-theme="dark"] .finance-module .finance-overlay :is(.text-slate-950,.text-slate-600) { color: var(--text); }
+.shell[data-theme="dark"] .finance-module .finance-overlay .text-slate-500 { color: var(--muted); }
+.shell[data-theme="dark"] .finance-module .finance-overlay :is([class*="bg-white/"],[data-variant="translucentAction"]):not(.animate-category-modal-enter,.animate-category-modal-exit) { background: #2c2935; color: var(--text); }
+.shell[data-theme="dark"] .finance-module .finance-overlay [data-slot="calendar"] { color: var(--text); --ref-foreground: var(--text); --ref-muted: #302b38; --muted-foreground: #aca5b6; }
+
+body:has(.shell[data-theme="dark"]) [data-finance-portal] {
+  background: #211f28f5;
+  color: #f6f3fa;
+  color-scheme: dark;
+}
+body:has(.shell[data-theme="dark"]) [data-finance-portal][data-slot="alert-dialog-content"]::before {
+  background: radial-gradient(circle at 0% 0%, #ff8b0026, transparent 40%), linear-gradient(145deg,#211f28e8,#18161fea);
+}
+body:has(.shell[data-theme="dark"]) [data-finance-portal] :is(.text-slate-950,.text-slate-600) { color: #f6f3fa; }
+body:has(.shell[data-theme="dark"]) [data-finance-portal] .text-slate-500 { color: #aca5b6; }
+body:has(.shell[data-theme="dark"]) [data-finance-portal] :is([data-variant="whiteAction"],[data-variant="translucentAction"],[class*="bg-white/"],[class*="bg-orange-50/"]) {
+  background: #2c2935;
+  color: #f6f3fa;
+}
+body:has(.shell[data-theme="dark"]) [data-finance-portal] :is([data-variant="whiteAction"],[data-variant="translucentAction"],[class*="bg-white/"]):hover { background: #373141; }

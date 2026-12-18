@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { readSession } from "./auth/store";
 import { categories, dateKey, type Activity } from "./activities";
 import { db } from "./database";
-import { getDashboardData } from "./data";
+import { getDashboardData, withFinanceLock } from "./data";
 
 async function requireSession() {
   if (!await readSession()) redirect("/login");
@@ -16,8 +16,9 @@ export async function updateBalance(mode: "set" | "add" | "renew", cents: number
       cents < 0 || cents > 99999999999 || (mode === "renew" && cents !== 0)) {
     throw new Error("Valor inválido.");
   }
-  await db().query(
-    `WITH updated AS (
+  await withFinanceLock(async (client) => {
+    await client.query(
+      `WITH updated AS (
        UPDATE organize_balance
        SET cents = CASE WHEN $1 = 'set' THEN $2::bigint
                         WHEN $1 = 'add' THEN cents + $2::bigint ELSE cents END,
@@ -26,8 +27,14 @@ export async function updateBalance(mode: "set" | "add" | "renew", cents: number
      )
      INSERT INTO organize_balance_events (mode, amount_cents, resulting_cents)
      SELECT $1, $2, cents FROM updated`,
-    [mode, cents, dateKey(new Date())],
-  );
+      [mode, cents, dateKey(new Date())],
+    );
+    if (mode === "renew") {
+      await client.query(
+        "UPDATE organize_finance_expenses SET archived_at = now() WHERE archived_at IS NULL AND NOT is_monthly",
+      );
+    }
+  });
   return getDashboardData();
 }
 

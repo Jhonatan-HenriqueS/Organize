@@ -4,7 +4,7 @@ Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finan
 
 ## Estado do projeto
 
-O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conclusões, saldo, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
+O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conclusões, saldo, gastos, categorias financeiras, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
 
 ## Como executar
 
@@ -34,7 +34,7 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conc
 
 ### Dashboard
 
-- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. A renovação manual mantém o saldo-base.
+- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. O saldo disponível é o saldo-base menos os gastos ativos. A renovação manual mantém o saldo-base, arquiva os gastos comuns e conserva os fixos.
 - **Desempenho semanal.** Compare a semana atual com a anterior e filtre por tipo de atividade. Cada atividade vale uma unidade. O percentual de cada dia divide as concluídas pelas previstas. Assim, concluir 5 de 5 ou 7 de 7 equivale a 100%. O progresso semanal soma as conclusões e as previsões da semana.
 - **Atividades por categoria.** O gráfico de rosca mostra como as atividades previstas estão distribuídas entre as categorias, conforme os filtros selecionados. A legenda exibe a contagem e o percentual.
 - **Próximas atividades.** Consulte as pendências de hoje a partir da hora atual, em ordem de horário, no fuso de Porto Velho. A primeira da lista recebe destaque. Você pode concluir uma atividade ou cadastrar outra pelo painel.
@@ -50,7 +50,11 @@ Cada cadastro representa uma ocorrência. O tipo **Rotina** classifica a ativida
 
 ### Finanças e configurações
 
-- **Finanças** reúne o card de saldo e a data da última renovação manual, quando registrada no banco.
+- Abra **Finanças** no menu para expandir **Gastos** e **Categorias**.
+- Em **Gastos**, crie despesas comuns ou fixas informando nome, valor, data e categoria. Se precisar, cadastre uma categoria diretamente durante o preenchimento do gasto. Edite ou exclua gastos nos cards.
+- Use os filtros de categoria e tipo de gasto. O resumo apresenta o total de gastos da categoria (ou de todas) e o limite da categoria selecionada ou o saldo-base geral.
+- Em **Categorias**, cadastre nome, limite em reais e escolha a cor através do seletor visual. Cadastro, edição e exclusão são armazenados no PostgreSQL.
+- O saldo do Dashboard é recalculado após cada mudança de gasto. Os gastos comuns de ciclos renovados ficam arquivados no banco.
 - **Configurações** exibe o perfil e permite trocar o tema. O mesmo controle de tema está disponível no cabeçalho fixo.
 - No celular, o menu lateral abre sobre a tela. No desktop, ele fica à esquerda do conteúdo.
 
@@ -90,14 +94,14 @@ O build gera os tipos de rotas do Next.js e a versão de produção. Execute `np
 ## Próximas etapas
 
 - Implementar recorrência de rotinas e lembretes com 15 minutos de antecedência.
-- Completar o módulo financeiro com gastos, categorias, limites e histórico de ciclos.
+- Implementar a consulta de histórico de ciclos e a renovação financeira automática.
 
 ## Login e Google Authenticator
 
 O Organize tem uma conta de proprietário, sem formulário público de cadastro. Em cada login sem sessão válida, informe o usuário com a capitalização exata, a senha e o código atual do Google Authenticator.
 
 1. Abra um terminal local privado, na raiz do repositório, e rode `npm run auth:setup`. Digite a senha escolhida nos campos ocultos. No Google Authenticator, adicione uma chave **baseada em tempo**, conforme os dados mostrados no terminal, e confirme com um código válido. O script grava o hash e a chave do autenticador em `.env.local`, preservando as demais variáveis do arquivo.
-2. Aplique [`db/auth.sql`](db/auth.sql) e [`db/data.sql`](db/data.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
+2. Aplique [`db/auth.sql`](db/auth.sql), [`db/data.sql`](db/data.sql) e [`db/finance.sql`](db/finance.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
 3. Reinicie o servidor local. Na Vercel, configure os valores como variáveis protegidas do ambiente escolhido. Cole o hash Argon2id com os caracteres `$` literais. As barras invertidas no arquivo local servem apenas para impedir a expansão do Next.js.
 4. Entre e abra **Configurações** para sair deste navegador ou encerrar todas as sessões. A aplicação mantém sessões individuais no PostgreSQL e renova o cookie em uso, sujeito aos limites do navegador.
 
@@ -112,4 +116,4 @@ O aplicativo usa a Vercel para executar o Next.js e o Neon para armazenar os reg
 - Configure as mesmas variáveis, como segredos do ambiente de produção, em **Environment Variables** no projeto da Vercel. A publicação a partir da branch `main` utiliza esses valores.
 - A conexão, senha de banco, hash de senha e chave TOTP ficam no servidor. Os dados são carregados após validar a sessão, e todas as operações de alteração validam a autenticação novamente.
 
-A renovação automática, categorias financeiras e gastos ainda são etapas futuras. O banco já registra cada operação manual de saldo.
+A renovação automática e a interface de histórico de ciclos ainda são etapas futuras. O banco já registra cada operação manual de saldo.
