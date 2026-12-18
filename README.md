@@ -4,11 +4,11 @@ Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finan
 
 ## Estado do projeto
 
-A versão atual é um protótipo funcional com dados de exemplo. Atividades, saldo e preferências ficam na memória da sessão e voltam ao estado inicial ao recarregar a página. A aplicação abre diretamente no painel de demonstração. A autenticação e o armazenamento permanente fazem parte da próxima etapa.
+O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conclusões, saldo, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
 
 ## Como executar
 
-1. Instale o Git e o Node.js 20.9 ou superior, com npm. O desenvolvimento foi feito com Node.js 24.
+1. Instale o Git e o Node.js 24.15 ou mais recente da série 24, com npm. Essa versão também atende ao comando interativo de configuração do login.
 2. Clone o repositório e instale as dependências a partir do arquivo de lock.
 
    ```bash
@@ -17,14 +17,14 @@ A versão atual é um protótipo funcional com dados de exemplo. Atividades, sal
    npm ci
    ```
 
-3. Para personalizar a saudação e o card de perfil, crie um arquivo `.env.local` na raiz do repositório. Esse passo é opcional. Sem o arquivo, o aplicativo usa um perfil de demonstração. O nome e o e-mail configurados aparecem na interface.
+3. Para personalizar a saudação e o card de perfil, crie um arquivo `.env.local` na raiz do repositório. Esse passo é opcional. Sem o arquivo, o aplicativo usa um perfil padrão. O nome e o e-mail configurados aparecem na interface.
 
    ```dotenv
    ORGANIZE_PROFILE_NAME="Seu nome"
    ORGANIZE_PROFILE_EMAIL="voce@example.com"
    ```
 
-4. Inicie o servidor de desenvolvimento e abra [localhost:3000](http://localhost:3000).
+4. Configure o acesso em [Login e Google Authenticator](#login-e-google-authenticator). Inicie o servidor de desenvolvimento e abra [localhost:3000](http://localhost:3000).
 
    ```bash
    npm run dev
@@ -34,7 +34,7 @@ A versão atual é um protótipo funcional com dados de exemplo. Atividades, sal
 
 ### Dashboard
 
-- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou simular a abertura de um novo ciclo. A renovação manual mantém o saldo-base.
+- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. A renovação manual mantém o saldo-base.
 - **Desempenho semanal.** Compare a semana atual com a anterior e filtre por tipo de atividade. Cada atividade vale uma unidade. O percentual de cada dia divide as concluídas pelas previstas. Assim, concluir 5 de 5 ou 7 de 7 equivale a 100%. O progresso semanal soma as conclusões e as previsões da semana.
 - **Atividades por categoria.** O gráfico de rosca mostra como as atividades previstas estão distribuídas entre as categorias, conforme os filtros selecionados. A legenda exibe a contagem e o percentual.
 - **Próximas atividades.** Consulte as pendências de hoje a partir da hora atual, em ordem de horário, no fuso de Porto Velho. A primeira da lista recebe destaque. Você pode concluir uma atividade ou cadastrar outra pelo painel.
@@ -50,7 +50,7 @@ Cada cadastro representa uma ocorrência. O tipo **Rotina** classifica a ativida
 
 ### Finanças e configurações
 
-- **Finanças** reúne o card de saldo e a data da última renovação manual, quando registrada na sessão atual.
+- **Finanças** reúne o card de saldo e a data da última renovação manual, quando registrada no banco.
 - **Configurações** exibe o perfil e permite trocar o tema. O mesmo controle de tema está disponível no cabeçalho fixo.
 - No celular, o menu lateral abre sobre a tela. No desktop, ele fica à esquerda do conteúdo.
 
@@ -62,13 +62,17 @@ Cada cadastro representa uma ocorrência. O tipo **Rotina** classifica a ativida
 | Interface | Tailwind CSS, Lucide e componentes responsivos |
 | Gráficos | Recharts |
 | Cabeçalho | Simple Liquid Glass para desfoque e refração do conteúdo ao rolar |
+| Dados | PostgreSQL no Neon, conexão TLS e pool de conexões |
+| Autenticação | Argon2id, TOTP e sessões persistentes |
 
 | Diretório ou arquivo | Responsabilidade |
 | --- | --- |
-| `app/page.tsx` | Entrada do aplicativo e perfil de demonstração |
-| `app/dashboard.tsx` | Telas, navegação, formulários e estado da sessão |
-| `app/activities.ts` | Dados de exemplo, fuso, ordenação da agenda e agregação semanal |
+| `app/page.tsx` | Entrada do aplicativo e perfil padrão |
+| `app/dashboard.tsx` | Telas, navegação, formulários e estado da interface |
+| `app/activities.ts` | Fuso, ordenação da agenda e agregação semanal |
 | `app/reference/` | Componentes adaptados do Finanças, do CRM HING e do Lumen Tasks |
+| `app/database.ts` e `app/data-actions.ts` | Conexão restrita e operações autenticadas de leitura e escrita |
+| `db/` | Esquemas de autenticação e dados de gestão pessoal |
 | `app/globals.css` | Temas, estilos compartilhados e ajustes responsivos |
 | `design-system/organize/MASTER.md` | Referências de design |
 
@@ -85,6 +89,27 @@ O build gera os tipos de rotas do Next.js e a versão de produção. Execute `np
 
 ## Próximas etapas
 
-- Persistir atividades, conclusões e dados financeiros no PostgreSQL e adicionar login para uso entre dispositivos. Supabase é a opção inicial em avaliação.
 - Implementar recorrência de rotinas e lembretes com 15 minutos de antecedência.
 - Completar o módulo financeiro com gastos, categorias, limites e histórico de ciclos.
+
+## Login e Google Authenticator
+
+O Organize tem uma conta de proprietário, sem formulário público de cadastro. Em cada login sem sessão válida, informe o usuário com a capitalização exata, a senha e o código atual do Google Authenticator.
+
+1. Abra um terminal local privado, na raiz do repositório, e rode `npm run auth:setup`. Digite a senha escolhida nos campos ocultos. No Google Authenticator, adicione uma chave **baseada em tempo**, conforme os dados mostrados no terminal, e confirme com um código válido. O script grava o hash e a chave do autenticador em `.env.local`, preservando as demais variáveis do arquivo.
+2. Aplique [`db/auth.sql`](db/auth.sql) e [`db/data.sql`](db/data.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
+3. Reinicie o servidor local. Na Vercel, configure os valores como variáveis protegidas do ambiente escolhido. Cole o hash Argon2id com os caracteres `$` literais. As barras invertidas no arquivo local servem apenas para impedir a expansão do Next.js.
+4. Entre e abra **Configurações** para sair deste navegador ou encerrar todas as sessões. A aplicação mantém sessões individuais no PostgreSQL e renova o cookie em uso, sujeito aos limites do navegador.
+
+Para trocar a senha e a chave do autenticador, use `npm run auth:setup -- --replace`. Ao carregar as novas credenciais, as sessões anteriores deixam de ser aceitas. Guarde a chave do autenticador em um local privado para recuperação.
+
+## Hospedagem e banco de dados
+
+O aplicativo usa a Vercel para executar o Next.js e o Neon para armazenar os registros no PostgreSQL. O projeto pode operar nos planos gratuitos, dentro das respectivas cotas.
+
+- Aplique os esquemas SQL com uma credencial administrativa, em uma conexão direta do Neon.
+- A credencial de execução deve ter acesso às tabelas necessárias, sem privilégios administrativos ou permissão para criar tabelas. Configure `.env.local` seguindo `.env.example` e mantenha o arquivo com permissões privadas.
+- Configure as mesmas variáveis, como segredos do ambiente de produção, em **Environment Variables** no projeto da Vercel. A publicação a partir da branch `main` utiliza esses valores.
+- A conexão, senha de banco, hash de senha e chave TOTP ficam no servidor. Os dados são carregados após validar a sessão, e todas as operações de alteração validam a autenticação novamente.
+
+A renovação automática, categorias financeiras e gastos ainda são etapas futuras. O banco já registra cada operação manual de saldo.

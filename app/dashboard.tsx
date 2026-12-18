@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   categories, dateKey, displayDate, getUpcomingActivities,
-  makeExampleActivities, moneyFormatter, timeKey, timeZone,
+  moneyFormatter, timeKey, timeZone,
 } from "./activities";
 import type { Activity, Category, Kind } from "./activities";
 import { DashboardHeader } from "./reference/finance-header";
@@ -14,6 +14,9 @@ import { ExpenseSummaryCard } from "./reference/finance-balance";
 import { Button } from "./reference/button";
 import { DashboardCharts } from "./reference/crm-charts";
 import { DashboardRecords } from "./reference/crm-agenda";
+import { logoutAll, logoutCurrent, refreshSession } from "./auth/actions";
+import { insertActivity, refreshDashboard, setActivityCompleted, updateBalance } from "./data-actions";
+import type { getDashboardData } from "./data";
 import { LumenTaskCard } from "./reference/lumen-task-card";
 
 type ActivityFilter = Kind | "Todas";
@@ -185,19 +188,33 @@ function ActivityList({
   );
 }
 
-export function Dashboard({ initialTime, profile }: { initialTime: string; profile: Profile }) {
+type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
+
+export function Dashboard({ initialTime, profile, initialData }: { initialTime: string; profile: Profile; initialData: DashboardData }) {
   const [currentTime, setCurrentTime] = useState(() => new Date(initialTime));
-  const [activities, setActivities] = useState(() => makeExampleActivities(dateKey(new Date(initialTime)), timeKey(new Date(initialTime))));
+  const [data, setData] = useState(initialData);
+  const { activities, balance, renewedAt } = data;
+  const saving = useRef(false);
   const [screen, setScreen] = useState<Screen>("Dashboard");
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("Todas");
-  const [balance, setBalance] = useState(248050);
-  const [renewedAt, setRenewedAt] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [dialog, setDialog] = useState<"activity" | "balance" | null>(null);
   const [feedback, setFeedback] = useState("");
   const today = dateKey(currentTime);
   const upcoming = getUpcomingActivities(activities, today, timeKey(currentTime));
 
+
+  useEffect(() => {
+    void refreshSession().catch(() => undefined);
+    function refresh() {
+      if (saving.current) return;
+      saving.current = true;
+      void refreshDashboard().then(setData).catch(() => undefined)
+        .finally(() => { saving.current = false; });
+    }
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -221,27 +238,46 @@ export function Dashboard({ initialTime, profile }: { initialTime: string; profi
     window.scrollTo(0, 0);
   }
 
-  function saveBalance(mode: "set" | "add" | "renew", cents: number) {
-    if (mode === "renew") {
-      setRenewedAt(dateKey(new Date()));
-      setFeedback("Novo ciclo iniciado.");
-    } else {
-      setBalance((current) => mode === "add" ? current + cents : cents);
-      setFeedback("Saldo atualizado.");
+  async function saveBalance(mode: "set" | "add" | "renew", cents: number) {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      setData(await updateBalance(mode, cents));
+      setFeedback(mode === "renew" ? "Novo ciclo iniciado." : "Saldo atualizado.");
+      setDialog(null);
+    } catch {
+      setFeedback("Não foi possível salvar o saldo. Tente novamente.");
+    } finally {
+      saving.current = false;
     }
-    setDialog(null);
   }
 
-  function saveActivity(activity: Activity) {
-    setActivities((current) => [...current, activity]);
-    setActivityFilter((current) => current === "Todas" ? current : activity.kind);
-    setDialog(null);
-    setFeedback("Atividade adicionada.");
+  async function saveActivity(activity: Activity) {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      setData(await insertActivity(activity));
+      setActivityFilter((current) => current === "Todas" ? current : activity.kind);
+      setDialog(null);
+      setFeedback("Atividade adicionada.");
+    } catch {
+      setFeedback("Não foi possível salvar a atividade. Tente novamente.");
+    } finally {
+      saving.current = false;
+    }
   }
 
-  function toggleActivity(id: string) {
-    setActivities((current) => current.map((activity) =>
-      activity.id === id ? { ...activity, completed: !activity.completed } : activity));
+  async function toggleActivity(id: string) {
+    const activity = activities.find((item) => item.id === id);
+    if (!activity || saving.current) return;
+    saving.current = true;
+    try {
+      setData(await setActivityCompleted(id, !activity.completed));
+    } catch {
+      setFeedback("Não foi possível atualizar a atividade. Tente novamente.");
+    } finally {
+      saving.current = false;
+    }
   }
 
   const todayLabel = new Intl.DateTimeFormat("pt-BR", {
@@ -284,11 +320,14 @@ export function Dashboard({ initialTime, profile }: { initialTime: string; profi
             <button className="secondary-button mt-4" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
             </button>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <form action={logoutCurrent}><button className="secondary-button" type="submit">Sair deste aparelho</button></form>
+              <form action={logoutAll}><button className="secondary-button" type="submit">Encerrar todas as sessões</button></form>
+            </div>
           </section>
         )}
         {screen === "Tarefas" && <ActivityList key={activityFilter + activities.length} activities={activities} today={today} filter={activityFilter} onFilterChange={setActivityFilter} onToggle={toggleActivity} />}
         {screen === "Finanças" && renewedAt && <p className="cycle-state"><RotateCcw size={16} /> Último ciclo iniciado em {displayDate(renewedAt)}</p>}
-        <p className="demo-label">Protótipo com dados de exemplo</p>
       </main>
       <div className={feedback ? "toast" : "sr-only"} role="status">{feedback}</div>
       <Dialog open={dialog === "balance"} onClose={() => setDialog(null)} title="Atualizar saldo">{dialog === "balance" && <BalanceForm onSave={saveBalance}/>}</Dialog>

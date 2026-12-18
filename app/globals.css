@@ -234,3 +234,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .lumen-complete { background: #00cd8c; color: #052f26; }
 .lumen-complete:hover { background: #34dba6; }
 .lumen-complete[aria-pressed="true"] { background: var(--lumen-detail); color: var(--lumen-accent); box-shadow: inset 0 0 0 1px var(--lumen-border); }
+
+.login-shell {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.login-panel { width: min(100%, 420px); }
