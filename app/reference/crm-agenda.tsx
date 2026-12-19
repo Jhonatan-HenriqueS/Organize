@@ -38,9 +38,9 @@ export function DashboardRecords({
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="flex items-baseline gap-2 text-xs min-[420px]:flex-col min-[420px]:items-end min-[420px]:gap-0.5">
                       <time dateTime={activity.date + "T" + activity.time} className="tabular-nums">{activity.time}</time>
-                      <span className="text-[#d3c2f7]">{index === 0 ? "A seguir" : "Hoje"}</span>
+                      <span className="crm-agenda-label">{index === 0 ? "A seguir" : "Hoje"}</span>
                     </span>
-                    <button type="button" className="grid size-8 place-items-center rounded-md text-[#d3c2f7] hover:bg-primary/20"
+                    <button type="button" className="grid size-8 place-items-center rounded-md crm-agenda-label hover:bg-primary/20"
                       aria-label={"Concluir " + activity.title} onClick={() => onToggle(activity.id)}>
                       <Check size={16} aria-hidden="true" />
                     </button>

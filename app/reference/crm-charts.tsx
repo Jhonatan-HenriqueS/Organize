@@ -335,7 +335,7 @@ function DashboardCategoryChart({ data }: { data: { categories: CategoryChartDat
                         </ResponsiveContainer>
                     )}
                 </div>
-                <div className="mb-3 flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3 text-[10px] text-muted-foreground">
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--dashboard-grid)] pb-3 text-[10px] text-muted-foreground">
                     <span>Categoria</span>
                     <span>Quantidade / %</span>
                 </div>

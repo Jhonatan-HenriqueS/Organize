@@ -95,10 +95,11 @@ export function DashboardMenu({
         role={isPersistent ? undefined : "dialog"}
         aria-label={isPersistent ? undefined : "Organize"}
         inert={!isPersistent && !isOpen}
-        className={`absolute overflow-hidden rounded-[30px] ${
+        data-mode={mode}
+        className={`dashboard-menu absolute overflow-hidden rounded-[30px] ${
           isPersistent
-            ? "bottom-4 left-4 top-4 w-[340px] bg-white shadow-[22px_0_86px_-44px_rgba(45,35,24,0.28),0_24px_90px_-50px_rgba(255,132,0,0.24)]"
-            : `bottom-3 left-3 top-3 w-[min(calc(100dvw-1.5rem),340px)] max-w-[calc(100dvw-1.5rem)] bg-white/48 backdrop-blur-[34px] backdrop-saturate-150 ${
+            ? "bottom-4 left-4 top-4 w-[340px] shadow-[22px_0_86px_-44px_rgba(45,35,24,0.28),0_24px_90px_-50px_rgba(255,132,0,0.24)]"
+            : `bottom-3 left-3 top-3 w-[min(calc(100dvw-1.5rem),340px)] max-w-[calc(100dvw-1.5rem)] backdrop-blur-[34px] backdrop-saturate-150 ${
                 isOpen
                   ? "animate-dashboard-menu-enter"
                   : "animate-dashboard-menu-exit"
@@ -106,7 +107,7 @@ export function DashboardMenu({
         }`}
       >
         {/* Fundo do menu com vidro claro e manchas suaves na paleta laranja do projeto. */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgba(255,153,45,0.28),transparent_35%),radial-gradient(circle_at_100%_95%,rgba(255,183,64,0.18),transparent_42%),linear-gradient(160deg,rgba(255,255,255,0.72),rgba(255,248,238,0.48))]" />
+        <div className="menu-gradient pointer-events-none absolute inset-0" />
 
         <div className="relative z-10 flex h-full flex-col px-4 py-4">
           <div className="flex items-center justify-between gap-3">
@@ -114,7 +115,7 @@ export function DashboardMenu({
               <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#ff6500,#ffb51b)] text-sm font-bold uppercase tracking-[0.14em] text-white shadow-[0_12px_28px_rgba(255,112,0,0.22)]">
                 OR
               </div>
-              <p className="truncate text-base font-bold tracking-[0.08em] text-slate-950">
+              <p className="truncate text-base font-bold tracking-[0.08em] menu-text">
                 Organize
               </p>
             </div>
@@ -126,7 +127,7 @@ export function DashboardMenu({
                 aria-label="Fechar menu"
                 onClick={onClose}
                 variant="ghost"
-                className="h-10 w-10 rounded-2xl text-slate-950 hover:bg-white/45 focus-visible:ring-0 focus-visible:shadow-[0_0_0_5px_rgba(255,154,42,0.15)]"
+                className="h-10 w-10 rounded-2xl menu-text menu-close focus-visible:ring-0 focus-visible:shadow-[0_0_0_5px_rgba(255,154,42,0.15)]"
               >
                 <X size={18} strokeWidth={2.1} />
               </Button>
@@ -143,20 +144,13 @@ export function DashboardMenu({
                   key={item.label}
                   type="button"
                   aria-current={isActive ? "page" : undefined}
+                  data-active={isActive}
                   onClick={() => onPageChange(item.label)}
                   variant="ghost"
-                  className={`h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left focus-visible:ring-0 focus-visible:shadow-[0_0_0_5px_rgba(255,154,42,0.15)] ${
-                    isActive
-                      ? "bg-[linear-gradient(135deg,rgba(255,150,36,0.26),rgba(255,183,64,0.18))] text-slate-950 shadow-[0_12px_28px_rgba(255,135,0,0.16)]"
-                      : "text-slate-500 hover:bg-white/42 hover:text-slate-950"
-                  }`}
+                  className={`menu-button h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left focus-visible:ring-0 focus-visible:shadow-[0_0_0_5px_rgba(255,154,42,0.15)] ${isActive ? "shadow-[0_12px_28px_rgba(255,135,0,0.16)]" : ""}`}
                 >
                   <span
-                    className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl shadow-[0_8px_20px_rgba(15,23,42,0.08)] ${
-                      isActive
-                        ? "bg-white/55 text-[#d95f00]"
-                        : "bg-white/36 text-slate-500"
-                    }`}
+                    className="menu-icon grid h-11 w-11 shrink-0 place-items-center rounded-2xl shadow-[0_8px_20px_rgba(15,23,42,0.08)]"
                   >
                     <Icon size={20} strokeWidth={2.1} />
                   </span>
@@ -164,10 +158,10 @@ export function DashboardMenu({
                 </Button>
               );
             })}
-            <Button type="button" variant="ghost" aria-expanded={showFinance}
+            <Button type="button" variant="ghost" aria-expanded={showFinance} data-active={financeActive}
               onClick={() => setFinanceExpanded(!showFinance)}
-              className={`h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left ${financeActive ? "bg-orange-500/15 text-slate-950" : "text-slate-500 hover:bg-white/42 hover:text-slate-950"}`}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/36 shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+              className="menu-button h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl menu-icon shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
                 <WalletCards size={20} strokeWidth={2.1} />
               </span>
               <span className="flex-1 text-sm font-semibold">Finanças</span>
@@ -175,25 +169,25 @@ export function DashboardMenu({
             </Button>
             {showFinance && <div className="ml-8 space-y-1 border-l border-current/10 pl-3">
               {([{ label: "Gastos", icon: Receipt }, { label: "Categorias", icon: Tags }] as const).map(({ label, icon: Icon }) =>
-                <Button key={label} type="button" variant="ghost" aria-current={currentPage === label ? "page" : undefined}
+                <Button key={label} type="button" variant="ghost" aria-current={currentPage === label ? "page" : undefined} data-active={currentPage === label}
                   onClick={() => onPageChange(label)}
-                  className={`h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold ${currentPage === label ? "bg-orange-500/20 text-slate-950" : "text-slate-500 hover:bg-white/42 hover:text-slate-950"}`}>
+                  className="menu-button h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold">
                   <Icon size={18} strokeWidth={2.1} />{label}
                 </Button>
               )}
             </div>}
           </nav>
 
-          <div className="rounded-[26px] bg-white/55 p-3 shadow-[0_14px_38px_rgba(255,136,0,0.1),0_14px_38px_rgba(15,23,42,0.09)]">
+          <div className="menu-profile rounded-[26px] p-3 shadow-[0_14px_38px_rgba(255,136,0,0.1),0_14px_38px_rgba(15,23,42,0.09)]">
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#ff6500,#ffb51b)] text-sm font-bold uppercase tracking-[0.12em] text-white">
                 {getUserInitials(userName)}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-950">
+                <p className="truncate text-sm font-bold menu-text">
                   {userName}
                 </p>
-                <p className="break-all text-xs font-medium text-slate-500">
+                <p className="break-all text-xs font-medium menu-muted">
                   {userEmail}
                 </p>
               </div>
@@ -204,11 +198,8 @@ export function DashboardMenu({
               type="button"
               onClick={openSettingsPage}
               variant="translucentAction"
-              className={`mt-4 h-11 w-full gap-2 text-sm font-semibold ${
-                currentPage === "Configurações"
-                  ? "bg-[linear-gradient(135deg,rgba(255,150,36,0.22),rgba(255,183,64,0.14))] text-slate-950"
-                  : ""
-              }`}
+              data-active={currentPage === "Configurações"}
+              className="menu-settings mt-4 h-11 w-full gap-2 text-sm font-semibold"
             >
               <Settings size={16} strokeWidth={2.1} />
               Configurações
