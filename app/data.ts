@@ -1,11 +1,12 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { db } from "./database";
-import type { Activity } from "./activities";
+import type { Activity, ActivityCategory } from "./activities";
 import type { FinanceCategory, FinanceExpense } from "./finance-types";
 
 export interface DashboardData {
   activities: Activity[];
+  activityCategories: ActivityCategory[];
   balance: number;
   balanceBase: number;
   renewedAt: string | null;
@@ -32,12 +33,17 @@ export async function withFinanceLock<T>(operation: (client: PoolClient) => Prom
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
-  const [activities, finance] = await Promise.all([
+  const [activities, activityCategories, finance] = await Promise.all([
     db().query<Activity>(
-      `SELECT id, title, description, estimated_minutes AS "estimatedMinutes",
-              to_char(activity_date, 'YYYY-MM-DD') AS date,
-              to_char(activity_time, 'HH24:MI') AS time, category, kind, completed
-       FROM organize_activities ORDER BY activity_date, activity_time, id`,
+      `SELECT a.id, a.title, a.description, a.estimated_minutes AS "estimatedMinutes",
+              to_char(a.activity_date, 'YYYY-MM-DD') AS date,
+              to_char(a.activity_time, 'HH24:MI') AS time, c.name AS category,
+              c.id AS "categoryId", c.color AS "categoryColor", a.kind, a.completed
+       FROM organize_activities a JOIN organize_activity_categories c ON c.id = a.category_id
+       ORDER BY a.activity_date, a.activity_time, a.id`,
+    ),
+    db().query<ActivityCategory>(
+      "SELECT id, name, color FROM organize_activity_categories WHERE deleted_at IS NULL ORDER BY name, id",
     ),
     db().query<{ balanceBase: string; renewedAt: string | null; categories: FinanceCategory[]; expenses: FinanceExpense[] }>(
       `SELECT cents AS "balanceBase", to_char(renewed_at, 'YYYY-MM-DD') AS "renewedAt",
@@ -66,6 +72,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       description: row.description ?? undefined,
       estimatedMinutes: row.estimatedMinutes ?? undefined,
     })),
+    activityCategories: activityCategories.rows,
     balance: base - expenses.reduce((total, expense) => total + expense.amountCents, 0),
     balanceBase: base,
     renewedAt,

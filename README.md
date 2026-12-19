@@ -4,7 +4,7 @@ Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finan
 
 ## Estado do projeto
 
-O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conclusões, saldo, gastos, categorias financeiras, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
+O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, categorias de tarefas, conclusões, saldo, gastos, categorias financeiras, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
 
 ## Como executar
 
@@ -41,12 +41,15 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, conc
 
 ### Tarefas e rotinas
 
-1. Abra **Tarefas** pelo menu lateral.
-2. Clique em **Nova atividade** e informe título, data, horário, tipo e categoria. Descrição e duração estimada são opcionais.
-3. Use **Todas**, **Tarefas** ou **Rotinas** para filtrar a lista. Os cards exibem a categoria, o prazo ou dia da rotina, a situação e a duração estimada.
-4. Marque a atividade como concluída pelo botão no card. Use a ação de reabertura se precisar corrigir a marcação.
+1. Abra **Tarefas** no menu lateral e escolha **Rotina**, **Ocasional** ou **Categorias**.
+2. Nas duas telas de atividades, clique em **Nova atividade** e informe título, data, horário e categoria. Descrição e duração estimada são opcionais.
+3. Se necessário, crie uma categoria pelo seletor de categorias do próprio cadastro. O formulário da atividade permanece aberto.
+4. Filtre a lista pela categoria desejada ou consulte todas. O filtro também permite criar uma categoria quando necessário.
+5. Marque a atividade como concluída pelo botão no card. Use a ação de reabertura se precisar corrigir a marcação.
 
-Cada cadastro representa uma ocorrência. O tipo **Rotina** classifica a atividade e permite filtrá-la. A geração automática de novas ocorrências é uma etapa futura.
+As categorias de tarefas são independentes das categorias financeiras. Cada categoria tem nome e cor HEX, escolhida no seletor visual, e vale tanto para rotinas quanto para ocasionais. Cadastre ou edite pelo submenu **Categorias** de Tarefas.
+
+Cada cadastro representa uma ocorrência. A geração automática de novas ocorrências é uma etapa futura.
 
 ### Finanças e configurações
 
@@ -73,7 +76,8 @@ Cada cadastro representa uma ocorrência. O tipo **Rotina** classifica a ativida
 | --- | --- |
 | `app/page.tsx` | Entrada do aplicativo e perfil padrão |
 | `app/dashboard.tsx` | Telas, navegação, formulários e estado da interface |
-| `app/activities.ts` | Fuso, ordenação da agenda e agregação semanal |
+| `app/activities.ts` | Tipos de atividade, categorias, fuso, ordenação da agenda e agregação semanal |
+| `app/tasks/` | Telas, cadastro e filtro de tarefas e categorias |
 | `app/reference/` | Componentes adaptados do Finanças, do CRM HING e do Lumen Tasks |
 | `app/database.ts` e `app/data-actions.ts` | Conexão restrita e operações autenticadas de leitura e escrita |
 | `db/` | Esquemas de autenticação e dados de gestão pessoal |
@@ -101,7 +105,7 @@ O build gera os tipos de rotas do Next.js e a versão de produção. Execute `np
 O Organize tem uma conta de proprietário, sem formulário público de cadastro. Em cada login sem sessão válida, informe o usuário com a capitalização exata, a senha e o código atual do Google Authenticator.
 
 1. Abra um terminal local privado, na raiz do repositório, e rode `npm run auth:setup`. Digite a senha escolhida nos campos ocultos. No Google Authenticator, adicione uma chave **baseada em tempo**, conforme os dados mostrados no terminal, e confirme com um código válido. O script grava o hash e a chave do autenticador em `.env.local`, preservando as demais variáveis do arquivo.
-2. Aplique [`db/auth.sql`](db/auth.sql), [`db/data.sql`](db/data.sql) e [`db/finance.sql`](db/finance.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
+2. Aplique [`db/auth.sql`](db/auth.sql), [`db/data.sql`](db/data.sql), [`db/finance.sql`](db/finance.sql) e [`db/tasks.sql`](db/tasks.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
 3. Reinicie o servidor local. Na Vercel, configure os valores como variáveis protegidas do ambiente escolhido. Cole o hash Argon2id com os caracteres `$` literais. As barras invertidas no arquivo local servem apenas para impedir a expansão do Next.js.
 4. Entre e abra **Configurações** para sair deste navegador ou encerrar todas as sessões. A aplicação mantém sessões individuais no PostgreSQL e renova o cookie em uso, sujeito aos limites do navegador.
 

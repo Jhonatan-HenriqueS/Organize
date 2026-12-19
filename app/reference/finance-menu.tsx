@@ -2,6 +2,8 @@
 
 import {
   ChevronDown,
+  CalendarDays,
+  CalendarCheck,
   ListTodo,
   Receipt,
   Tags,
@@ -33,7 +35,6 @@ interface MenuItem {
 // Cada item tem icone e texto; o clique troca o componente renderizado, nao a rota.
 const menuItems: MenuItem[] = [
   { icon: LayoutDashboard, label: "Dashboard" },
-  { icon: ListTodo, label: "Tarefas" },
 ];
 
 // Pega as duas primeiras letras do nome para montar o avatar textual.
@@ -58,6 +59,9 @@ export function DashboardMenu({
   mode = "overlay",
 }: DashboardMenuProps) {
   const isPersistent = mode === "persistent";
+  const tasksActive = currentPage === "Rotina" || currentPage === "Ocasional" || currentPage === "Categorias de tarefas";
+  const [tasksExpanded, setTasksExpanded] = useState<boolean | null>(null);
+  const showTasks = tasksExpanded ?? tasksActive;
   const financeActive = currentPage === "Gastos" || currentPage === "Categorias";
   const [financeExpanded, setFinanceExpanded] = useState<boolean | null>(null);
   const showFinance = financeExpanded ?? financeActive;
@@ -158,6 +162,24 @@ export function DashboardMenu({
                 </Button>
               );
             })}
+            <Button type="button" variant="ghost" aria-expanded={showTasks} data-active={tasksActive}
+              onClick={() => setTasksExpanded(!showTasks)}
+              className="menu-button h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl menu-icon shadow-[0_8px_20px_rgba(15,23,42,0.08)]">
+                <ListTodo size={20} strokeWidth={2.1} />
+              </span>
+              <span className="flex-1 text-sm font-semibold">Tarefas</span>
+              <ChevronDown size={16} className={`transition-transform ${showTasks ? "rotate-180" : ""}`} />
+            </Button>
+            {showTasks && <div className="ml-8 space-y-1 border-l border-current/10 pl-3">
+              {([{ page: "Rotina", label: "Rotina", icon: CalendarDays }, { page: "Ocasional", label: "Ocasional", icon: CalendarCheck }, { page: "Categorias de tarefas", label: "Categorias", icon: Tags }] as const).map(({ page, label, icon: Icon }) =>
+                <Button key={page} type="button" variant="ghost" aria-current={currentPage === page ? "page" : undefined} data-active={currentPage === page}
+                  onClick={() => onPageChange(page)}
+                  className="menu-button h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold">
+                  <Icon size={18} strokeWidth={2.1} />{label}
+                </Button>
+              )}
+            </div>}
             <Button type="button" variant="ghost" aria-expanded={showFinance} data-active={financeActive}
               onClick={() => setFinanceExpanded(!showFinance)}
               className="menu-button h-auto w-full justify-start gap-3 rounded-[24px] px-4 py-3 text-left">

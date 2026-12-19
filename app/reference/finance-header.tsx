@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LiquidGlass } from "simple-liquid-glass";
 import { DashboardMenu } from "./finance-menu";
 import { Button } from "./button";
-export type DashboardPageKey = "Dashboard" | "Tarefas" | "Gastos" | "Categorias" | "Configurações";
+export type DashboardPageKey = "Dashboard" | "Rotina" | "Ocasional" | "Categorias de tarefas" | "Gastos" | "Categorias" | "Configurações";
 
 export type Profile = { name: string; email: string };
 

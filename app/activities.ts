@@ -1,14 +1,7 @@
 export const timeZone = "America/Porto_Velho";
 export const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-export const categories = {
-  Trabalho: "#bda8fa",
-  Saúde: "#76deb8",
-  Pessoal: "#f2bd91",
-  Estudos: "#8da9f4",
-};
-
-export type Category = keyof typeof categories;
+export type ActivityCategory = { id: string; name: string; color: string };
 export type Kind = "Rotina" | "Tarefa";
 export type Activity = {
   id: string;
@@ -17,7 +10,9 @@ export type Activity = {
   estimatedMinutes?: number;
   date: string;
   time: string;
-  category: Category;
+  category: string;
+  categoryId: string;
+  categoryColor: string;
   kind: Kind;
   completed: boolean;
 };

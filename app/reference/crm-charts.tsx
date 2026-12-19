@@ -1,7 +1,7 @@
 import { ArrowUpRight, CheckCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Activity, Kind } from '../activities';
-import { addDays, categories, displayDate, getWeekProgress, weekStart } from '../activities';
+import { addDays, displayDate, getWeekProgress, weekStart } from '../activities';
 import {
     Bar,
     BarChart,
@@ -28,10 +28,20 @@ export function DashboardCharts({ activities, today, agenda }: {
     const [scale, setScale] = useState<'count' | 'percent'>('percent');
     const start = addDays(weekStart(today), period === 'current' ? 0 : -7);
     const progress = getWeekProgress(activities, start, kind);
-    const categoryData = Object.entries(categories).map(([name, color]) => {
-        const count = progress.selected.filter((activity) => activity.category === name).length;
-        return { id: name, name, count, color, percentage: progress.planned ? count / progress.planned * 100 : 0 };
-    }).filter((category) => category.count > 0).sort((a, b) => b.count - a.count);
+    const categoryCounts = new Map<string, CategoryChartData>();
+    for (const activity of progress.selected) {
+        const current = categoryCounts.get(activity.categoryId);
+        if (current) {
+            current.count++;
+            current.percentage = current.count / progress.planned * 100;
+        } else {
+            categoryCounts.set(activity.categoryId, {
+                id: activity.categoryId, name: activity.category, color: activity.categoryColor,
+                count: 1, percentage: 100 / progress.planned,
+            });
+        }
+    }
+    const categoryData = [...categoryCounts.values()].sort((a, b) => b.count - a.count);
 
     return (
         <div className="crm-dashboard grid min-w-0 grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -47,7 +57,7 @@ export function DashboardCharts({ activities, today, agenda }: {
                 detailFilters={
                     <div className="flex flex-wrap gap-2">
                         <select aria-label="Tipo de atividade" className="crm-filter" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
-                            <option value="Todas">Todas</option><option value="Rotina">Rotinas</option><option value="Tarefa">Tarefas</option>
+                            <option value="Todas">Todas</option><option value="Rotina">Rotinas</option><option value="Tarefa">Ocasionais</option>
                         </select>
                         <select aria-label="Escala do gráfico" className="crm-filter" value={scale} onChange={(event) => setScale(event.target.value as typeof scale)}>
                             <option value="percent">Percentual</option><option value="count">Quantidade</option>

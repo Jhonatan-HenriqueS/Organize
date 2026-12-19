@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { CalendarDays, Check, Clock3, Hourglass, RotateCcw } from "lucide-react";
-import { categories, displayDate, weekdays } from "../activities";
+import { displayDate, weekdays } from "../activities";
 import type { Activity } from "../activities";
 
 function durationLabel(minutes?: number) {
@@ -24,14 +24,14 @@ export function LumenTaskCard({ activity, today, onToggle }: {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h4 className="text-lg font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">{title}</h4>
-          <span style={{ "--category-color": categories[category] } as CSSProperties} className="lumen-category mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1">
+          <span style={{ "--category-color": activity.categoryColor } as CSSProperties} className="lumen-category mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1">
             <span className="size-2.5 rounded-full bg-current" aria-hidden="true" />
             {category}
           </span>
           {description && <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-(--lumen-muted) [overflow-wrap:anywhere]">{description}</p>}
           {completed && <p className="mt-3 flex items-center gap-1 text-xs font-semibold tracking-[0.18em] text-(--lumen-accent) uppercase">Concluída <Check size={16} aria-hidden="true" /></p>}
         </div>
-        <span className="lumen-kind shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold">{kind}</span>
+        <span className="lumen-kind shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold">{kind === "Rotina" ? "Rotina" : "Ocasional"}</span>
       </div>
 
       <div className="mt-6 grid gap-3 text-sm text-(--lumen-muted) sm:grid-cols-2">
