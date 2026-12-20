@@ -8,8 +8,8 @@ import type { FinanceReportData } from "./report-model";
 
 export async function getFinanceReportData(): Promise<FinanceReportData> {
   if (!await readSession()) redirect("/login");
-  const result = await db().query<Omit<FinanceReportData, "issuedAt">>(
-    `SELECT to_char(renewed_at, 'YYYY-MM-DD') AS "renewedAt",
+  const result = await db().query<Omit<FinanceReportData, "issuedAt" | "balanceBase"> & { balanceBase: string }>(
+    `SELECT cents AS "balanceBase", to_char(renewed_at, 'YYYY-MM-DD') AS "renewedAt",
       COALESCE((
         SELECT json_agg(json_build_object('id', c.id, 'name', c.name, 'color', c.color, 'limitCents', c.limit_cents))
         FROM organize_finance_categories c
@@ -27,5 +27,5 @@ export async function getFinanceReportData(): Promise<FinanceReportData> {
       ), '[]'::json) AS expenses
       FROM organize_balance WHERE id = true`,
   );
-  return { ...result.rows[0], issuedAt: dateKey(new Date()) };
+  return { ...result.rows[0], balanceBase: Number(result.rows[0].balanceBase), issuedAt: dateKey(new Date()) };
 }

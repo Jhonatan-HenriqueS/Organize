@@ -53,9 +53,11 @@ export function createFinanceReportPDF(input: FinanceReportData) {
   }
 
   function header(title: string, compact = false) {
-    const period = "Ciclo atual" + (report.renewedAt ? " desde " + date(report.renewedAt) : "") + " - Emissão: " + date(report.issuedAt);
+    const period = "Ciclo atual" + (report.renewedAt ? " desde " + date(report.renewedAt) : "");
+    const exportedAt = "Exportado em " + date(report.issuedAt);
     if (compact) {
       text("Organize", left, 14, 9, palette.orange, "bold");
+      text(exportedAt, left + 20, 14, 8.4, palette.muted);
       text(title, right, 14, 10, palette.ink, "bold", "right");
       pdf.setDrawColor(palette.line);
       pdf.line(left, 19, right, 19);
@@ -65,6 +67,7 @@ export function createFinanceReportPDF(input: FinanceReportData) {
     pdf.roundedRect(left, 14, 12, 12, 3, 3, "F");
     text("OR", left + 6, 21.8, 10, "#FFFFFF", "bold", "center");
     text("Organize", left + 16, 19, 13, palette.ink, "bold");
+    text(exportedAt, right, 19, 9, palette.muted, "normal", "right");
     text("Finanças pessoais", left + 16, 24, 8.4, palette.muted);
     text(title, left, 38, 22, palette.ink, "bold", "left", width);
     text(period, left, 45.3, 10, palette.muted, "normal", "left", width);
@@ -200,15 +203,12 @@ export function createFinanceReportPDF(input: FinanceReportData) {
   const cardY = totalY + 6;
   summaryStrip(cardY, report.totalSpent, report.totalLimit, report.totalBalance, true);
   text(
-    report.totalBalance === null ? "Nenhum limite financeiro definido para este ciclo."
-      : "Limite total - total gasto = " + money(report.totalBalance),
+    "Limite total - total gasto = " + money(report.totalBalance),
     left, cardY + 30, 9.5, palette.muted,
   );
-  if (report.hasUnbudgeted) {
-    text("Limite total considera categorias com limite definido; todos os gastos estão incluídos.", left, cardY + 36, 8.4, palette.muted, "normal", "left", width);
-  }
+  text("Limite total corresponde ao saldo-base do ciclo; todos os gastos ativos estão incluídos.", left, cardY + 36, 8.4, palette.muted, "normal", "left", width);
 
-  let excessY = cardY + (report.hasUnbudgeted ? 50 : 44);
+  let excessY = cardY + 50;
   if (excessY + 34 > bottom) excessY = continuation(summaryTitle);
   function excessHeading(at: number, continued = false) {
     pdf.setFillColor(negative.text);

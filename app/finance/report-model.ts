@@ -1,6 +1,7 @@
 import type { FinanceCategory, FinanceExpense } from "../finance-types";
 
 export type FinanceReportData = {
+  balanceBase: number;
   categories: FinanceCategory[];
   expenses: FinanceExpense[];
   renewedAt: string | null;
@@ -52,15 +53,13 @@ export function buildFinanceReport(data: FinanceReportData) {
   }
   reports.sort((first, second) =>
     order(first.balance) - order(second.balance) || first.name.localeCompare(second.name, "pt-BR") || first.id.localeCompare(second.id));
-  const limited = reports.filter((category) => category.limit !== null);
-  const totalLimit = limited.length ? limited.reduce((sum, category) => sum + (category.limit ?? 0), 0) : null;
+  const totalLimit = data.balanceBase;
   const totalSpent = reports.reduce((sum, category) => sum + category.spent, 0);
-  const totalBalance = totalLimit === null ? null : totalLimit - totalSpent;
+  const totalBalance = totalLimit - totalSpent;
   const exceeded = reports.filter((category) => category.balance !== null && category.balance < 0);
   return {
     reports, totalLimit, totalSpent, totalBalance, exceeded,
     totalExceeded: exceeded.reduce((sum, category) => sum + (category.balance ?? 0), 0),
-    hasUnbudgeted: reports.some((category) => category.limit === null),
     renewedAt: data.renewedAt, issuedAt: data.issuedAt,
   };
 }
