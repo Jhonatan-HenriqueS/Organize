@@ -234,7 +234,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
           </section>
         )}
         {tasksScreen && <TaskScreen key={screen} section={screen} data={data} today={today} onData={applyData} onCreate={() => setDialog("activity")} onToggle={toggleActivity} />}
-        {(screen === "Gastos" || screen === "Categorias") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
+        {(screen === "Gastos" || screen === "Categorias" || screen === "Relatórios") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
       </main>
       <div className={feedback ? "toast" : "sr-only"} role="status">{feedback}</div>
       <Dialog open={dialog === "balance"} onClose={() => setDialog(null)} title="Atualizar saldo">{dialog === "balance" && <BalanceForm onSave={saveBalance}/>}</Dialog>

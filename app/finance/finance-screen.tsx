@@ -4,11 +4,12 @@ import { createContext, useContext, useRef } from "react";
 import { Toaster } from "sonner";
 import type { DashboardData } from "../data";
 import { CategoriesContent } from "./CategoriesContent";
+import { ReportsContent } from "./ReportsContent";
 import { GastosContent } from "./GastosContent";
 import "./finance.css";
 
 type Props = {
-  section: "Gastos" | "Categorias";
+  section: "Gastos" | "Categorias" | "Relatórios";
   data: DashboardData;
   onData: (data: DashboardData) => void;
 };
@@ -49,7 +50,7 @@ export function FinanceScreen({ section, data, onData }: Props) {
   return (
     <FinanceContext.Provider value={{ data, perform }}>
       <div className="finance-module">
-        {section === "Gastos" ? <GastosContent /> : <CategoriesContent />}
+        {section === "Gastos" ? <GastosContent /> : section === "Categorias" ? <CategoriesContent /> : <ReportsContent />}
         <Toaster richColors position="bottom-right" />
       </div>
     </FinanceContext.Provider>

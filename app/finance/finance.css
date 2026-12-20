@@ -52,3 +52,6 @@ body:has(.shell[data-theme="dark"]) [data-finance-portal] :is([data-variant="whi
   color: #f6f3fa;
 }
 body:has(.shell[data-theme="dark"]) [data-finance-portal] :is([data-variant="whiteAction"],[data-variant="translucentAction"],[class*="bg-white/"]):hover { background: #373141; }
+
+.finance-report-screen { min-height: max(240px, calc(100dvh - var(--header) - 48px)); }
+@media (min-width: 640px) { .finance-report-screen { min-height: max(240px, calc(100dvh - var(--header) - 68px)); } }
