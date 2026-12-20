@@ -9,7 +9,7 @@ import { GastosContent } from "./GastosContent";
 import "./finance.css";
 
 type Props = {
-  section: "Gastos" | "Categorias" | "Relatórios";
+  section: "Gastos comuns" | "Gastos fixos" | "Categorias" | "Relatórios";
   data: DashboardData;
   onData: (data: DashboardData) => void;
 };
@@ -50,7 +50,9 @@ export function FinanceScreen({ section, data, onData }: Props) {
   return (
     <FinanceContext.Provider value={{ data, perform }}>
       <div className="finance-module">
-        {section === "Gastos" ? <GastosContent /> : section === "Categorias" ? <CategoriesContent /> : <ReportsContent />}
+        {section === "Gastos comuns" || section === "Gastos fixos" ? (
+          <GastosContent key={section} fixed={section === "Gastos fixos"} />
+        ) : section === "Categorias" ? <CategoriesContent /> : <ReportsContent />}
         <Toaster richColors position="bottom-right" />
       </div>
     </FinanceContext.Provider>

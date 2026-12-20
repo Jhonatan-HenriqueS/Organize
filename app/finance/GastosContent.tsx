@@ -1,22 +1,14 @@
 "use client";
 
-import { CalendarDays, Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ExpenseActionsPopover } from "./ExpenseActionsPopover";
-import {
-  ExpenseCategoryFilter,
-  type ExpenseKindFilter,
-} from "./ExpenseCategoryFilter";
+import { ExpenseCategoryFilter } from "./ExpenseCategoryFilter";
 import { ExpenseModal } from "./ExpenseModal";
 import { ExpenseSummaryCard } from "../reference/finance-balance";
 import { MonthlyExpenseModal } from "./MonthlyExpenseModal";
 import { Button } from "../reference/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "./popover";
 import { formatCurrency } from "./currency";
 import { deleteExpense } from "../finance-actions";
 import { useFinance } from "./finance-screen";
@@ -32,55 +24,28 @@ function formatDateLabel(dateKey: string) {
 
 // Conteúdo da página de gastos.
 // Aqui o usuário cria, visualiza e exclui despesas sem trocar de rota.
-export function GastosContent() {
+export function GastosContent({ fixed }: { fixed: boolean }) {
   const { data: { expenses, categories, balanceBase: balanceCents }, perform } = useFinance();
   const closeTimerRef = useRef<number | null>(null);
-  const monthlyCloseTimerRef = useRef<number | null>(null);
-  const [isCreatePopoverOpen, setIsCreatePopoverOpen] = useState(false);
   const [isModalMounted, setIsModalMounted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isMonthlyModalMounted, setIsMonthlyModalMounted] = useState(false);
-  const [isMonthlyModalOpen, setIsMonthlyModalOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null,
   );
-  const [selectedExpenseKind, setSelectedExpenseKind] =
-    useState<ExpenseKindFilter>("all");
   const selectedCategory = categories.find(
     (category) => category.id === selectedCategoryId,
   );
   const categoryScopedExpenses = selectedCategory
     ? expenses.filter((expense) => expense.categoryId === selectedCategory.id)
     : expenses;
-  const expenseKindFilteredExpenses =
-    selectedExpenseKind === "all"
-      ? expenses
-      : expenses.filter((expense) =>
-          selectedExpenseKind === "fixed"
-            ? expense.isMonthly
-            : !expense.isMonthly,
-        );
-  const filteredExpenses = selectedCategory
-    ? expenseKindFilteredExpenses.filter(
-        (expense) => expense.categoryId === selectedCategory.id,
-      )
-    : expenseKindFilteredExpenses;
-  const selectedExpenseKindEmptyLabel =
-    selectedExpenseKind === "fixed" ? "gasto fixo" : "gasto";
-  const expenseListTitle = selectedCategory
-    ? `Gastos em ${selectedCategory.name}`
-    : selectedExpenseKind === "all"
-      ? "Todos os gastos"
-      : selectedExpenseKind === "fixed"
-        ? "Gastos fixos"
-        : "Gastos";
+  const pageExpenses = expenses.filter((expense) => expense.isMonthly === fixed);
+  const filteredExpenses = categoryScopedExpenses.filter((expense) => expense.isMonthly === fixed);
+  const pageTitle = fixed ? "Gastos fixos" : "Gastos comuns";
+  const expenseListTitle = selectedCategory ? `${pageTitle} em ${selectedCategory.name}` : pageTitle;
   const emptyTitle = selectedCategory
-    ? `Nenhum ${selectedExpenseKindEmptyLabel} em ${selectedCategory.name}.`
-    : selectedExpenseKind === "fixed"
-      ? "Nenhum gasto fixo criado ainda."
-      : selectedExpenseKind === "normal"
-        ? "Nenhum gasto comum criado ainda."
-        : "Nenhum gasto criado ainda.";
+    ? `Nenhum gasto ${fixed ? "fixo" : "comum"} em ${selectedCategory.name}.`
+    : `Nenhum gasto ${fixed ? "fixo" : "comum"} criado ainda.`;
+  const pageTotal = filteredExpenses.reduce((total, expense) => total + expense.amountCents, 0);
   const emptyDescription = selectedCategory
     ? "Escolha outra categoria ou registre um gasto para este setor."
     : "Clique em “Criar gasto” para registrar sua primeira despesa.";
@@ -100,6 +65,10 @@ export function GastosContent() {
     currentLimitCents !== undefined &&
     filteredTotalAmountCents > currentLimitCents;
 
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+  }, []);
+
   // Abre o modal de criação já no estado visível.
   // Isso evita um pequeno flash antes da animação começar.
   function openCreateExpenseModal() {
@@ -107,7 +76,6 @@ export function GastosContent() {
       window.clearTimeout(closeTimerRef.current);
     }
 
-    setIsCreatePopoverOpen(false);
     setIsModalMounted(true);
     setIsModalOpen(true);
   }
@@ -118,26 +86,6 @@ export function GastosContent() {
 
     closeTimerRef.current = window.setTimeout(() => {
       setIsModalMounted(false);
-    }, EXPENSE_MODAL_ANIMATION_MS);
-  }
-
-  // Abre o modal visual de gasto mensal a partir do popover do botão principal.
-  function openMonthlyExpenseModal() {
-    if (monthlyCloseTimerRef.current) {
-      window.clearTimeout(monthlyCloseTimerRef.current);
-    }
-
-    setIsCreatePopoverOpen(false);
-    setIsMonthlyModalMounted(true);
-    setIsMonthlyModalOpen(true);
-  }
-
-  // Fecha o modal de gasto mensal respeitando a animação de saída.
-  function closeMonthlyExpenseModal() {
-    setIsMonthlyModalOpen(false);
-
-    monthlyCloseTimerRef.current = window.setTimeout(() => {
-      setIsMonthlyModalMounted(false);
     }, EXPENSE_MODAL_ANIMATION_MS);
   }
 
@@ -154,48 +102,16 @@ export function GastosContent() {
         totalAmountCents={filteredTotalAmountCents}
         selectedCategoryName={selectedCategory?.name}
         subtitle={summaryLimitText}
+        secondarySubtitle={`${pageTitle}: ${formatCurrency(pageTotal)}`}
         isAmountNegative={hasExceededLimit}
         actionSlot={false}
       />
 
       <div className="flex justify-end">
-          <Popover
-            open={isCreatePopoverOpen}
-            onOpenChange={setIsCreatePopoverOpen}
-          >
-            <PopoverTrigger asChild>
-              <Button type="button" variant="sun" size="cta">
-                Criar gasto
-                  <Plus size={18} strokeWidth={2.2} />
-                </Button>
-            </PopoverTrigger>
-
-            <PopoverContent
-              side="top"
-              align="end"
-              sideOffset={10}
-              className="w-56 rounded-2xl bg-white/88 p-2 shadow-[0_18px_48px_rgba(15,23,42,0.16),0_14px_34px_rgba(255,136,0,0.1)] ring-0 backdrop-blur-xl"
-            >
-              <Button
-                type="button"
-                variant="whiteAction"
-                size="actionRow"
-                onClick={openCreateExpenseModal}
-              >
-                <Plus size={15} strokeWidth={2.1} />
-                Criar gasto
-              </Button>
-              <Button
-                type="button"
-                variant="whiteAction"
-                size="actionRow"
-                onClick={openMonthlyExpenseModal}
-              >
-                <CalendarDays size={15} strokeWidth={2.1} />
-                Criar gasto fixo
-              </Button>
-            </PopoverContent>
-          </Popover>
+        <Button type="button" variant="sun" size="cta" onClick={openCreateExpenseModal}>
+          Criar gasto
+          <Plus size={18} strokeWidth={2.2} />
+        </Button>
       </div>
 
       <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
@@ -206,12 +122,9 @@ export function GastosContent() {
 
           <ExpenseCategoryFilter
             categories={categories}
-            expenses={expenseKindFilteredExpenses}
-            expenseKindScope={categoryScopedExpenses}
-            selectedExpenseKind={selectedExpenseKind}
+            expenses={pageExpenses}
             selectedCategoryId={selectedCategoryId}
             onSelectCategory={setSelectedCategoryId}
-            onSelectExpenseKind={setSelectedExpenseKind}
           />
         </div>
 
@@ -270,21 +183,11 @@ export function GastosContent() {
         )}
       </section>
 
-      {isModalMounted ? (
-        <ExpenseModal
-          categories={categories}
-          isOpen={isModalOpen}
-          onClose={closeCreateExpenseModal}
-        />
-      ) : null}
-
-      {isMonthlyModalMounted ? (
-        <MonthlyExpenseModal
-          categories={categories}
-          isOpen={isMonthlyModalOpen}
-          onClose={closeMonthlyExpenseModal}
-        />
-      ) : null}
+      {isModalMounted && (fixed ? (
+        <MonthlyExpenseModal categories={categories} isOpen={isModalOpen} onClose={closeCreateExpenseModal} />
+      ) : (
+        <ExpenseModal categories={categories} isOpen={isModalOpen} onClose={closeCreateExpenseModal} />
+      ))}
     </div>
   );
 }

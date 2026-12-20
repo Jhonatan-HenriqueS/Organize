@@ -4,7 +4,7 @@ Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finan
 
 ## Estado do projeto
 
-O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, categorias de tarefas, conclusões, saldo, gastos, categorias financeiras, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. As preferências de tema são mantidas apenas durante o uso da página nesta versão.
+O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, categorias de tarefas, conclusões, saldo, gastos, categorias financeiras, registros de renovação e sessões. O painel começa vazio e o saldo inicial é zero. O mesmo banco atende todos os dispositivos autenticados. A preferência de tema claro ou escuro é salva no armazenamento local do navegador e restaurada ao reabrir o aplicativo. Cada navegador mantém sua própria preferência.
 
 ## Como executar
 
@@ -53,9 +53,9 @@ Cada cadastro representa uma ocorrência. A geração automática de novas ocorr
 
 ### Finanças e configurações
 
-- Abra **Finanças** no menu para expandir **Gastos**, **Categorias** e **Relatórios**.
-- Em **Gastos**, crie despesas comuns ou fixas informando nome, valor, data e categoria. Se precisar, cadastre uma categoria diretamente durante o preenchimento do gasto. Edite ou exclua gastos nos cards.
-- Use os filtros de categoria e tipo de gasto. O resumo apresenta o total de gastos da categoria (ou de todas) e o limite da categoria selecionada ou o saldo-base geral.
+- Abra **Finanças** no menu para expandir **Gastos comuns**, **Gastos fixos**, **Categorias** e **Relatórios**.
+- Em **Gastos comuns** ou **Gastos fixos**, o botão **Criar gasto** abre diretamente o formulário correspondente. Informe nome, valor, data e categoria, além da renovação para os fixos. Se precisar, cadastre uma categoria diretamente durante o preenchimento. Edite ou exclua gastos nos cards.
+- Cada página lista apenas seu tipo de gasto e oferece o filtro por categoria. O resumo mantém o total combinado e o limite da categoria selecionada ou o saldo-base geral, com o subtotal específico da página.
 - Em **Categorias**, cadastre nome, limite em reais e escolha a cor através do seletor visual. Cadastro, edição e exclusão são armazenados no PostgreSQL.
 - Em **Relatórios**, clique em **Exportar relatório das finanças** para baixar o PDF dos gastos ativos do ciclo atual. O documento separa as categorias e ordena economia, limite atingido e excesso, com resumo consolidado e lista de categorias acima do limite. Categorias sem limite definido aparecem ao final. O limite total corresponde ao saldo-base geral, como no filtro Todas em Gastos, e o total gasto inclui todas as despesas ativas.
 - O saldo do Dashboard é recalculado após cada mudança de gasto. Os gastos comuns de ciclos renovados ficam arquivados no banco.

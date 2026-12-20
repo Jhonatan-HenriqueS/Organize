@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   dateKey, getUpcomingActivities,
@@ -88,6 +88,43 @@ function BalanceForm({ onSave }: { onSave: (mode: "set" | "add" | "renew", cents
 
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
 
+type Theme = "dark" | "light";
+const themeStorageKey = "organize-theme";
+let temporaryTheme: Theme | undefined;
+
+function getTheme(): Theme {
+  if (temporaryTheme) return temporaryTheme;
+  try {
+    return window.localStorage.getItem(themeStorageKey) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function getServerTheme(): Theme {
+  return "dark";
+}
+
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("organize-theme-change", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("organize-theme-change", onChange);
+  };
+}
+
+function toggleTheme() {
+  const nextTheme = getTheme() === "dark" ? "light" : "dark";
+  try {
+    window.localStorage.setItem(themeStorageKey, nextTheme);
+    temporaryTheme = undefined;
+  } catch {
+    temporaryTheme = nextTheme;
+  }
+  window.dispatchEvent(new Event("organize-theme-change"));
+}
+
 export function Dashboard({ initialTime, profile, initialData }: { initialTime: string; profile: Profile; initialData: DashboardData }) {
   const [currentTime, setCurrentTime] = useState(() => new Date(initialTime));
   const [data, setData] = useState(initialData);
@@ -95,7 +132,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
   const saving = useRef(false);
   const dataRevision = useRef(0);
   const [screen, setScreen] = useState<Screen>("Dashboard");
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
   const [dialog, setDialog] = useState<"activity" | "balance" | null>(null);
   const [feedback, setFeedback] = useState("");
   const today = dateKey(currentTime);
@@ -195,7 +232,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     <div className="shell" data-theme={theme}>
       <a className="skip-link" href="#content">Pular para o conteúdo</a>
       <DashboardHeader profile={profile} currentPage={screen} onPageChange={selectScreen}
-        isDark={theme === "dark"} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} />
+        isDark={theme === "dark"} onToggleTheme={toggleTheme} />
       <main className="content" id="content">
         {screen === "Configurações" && (
           <div className="page-heading">
@@ -224,7 +261,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
             <h2 className="font-semibold">Perfil</h2>
             <p className="mt-2">{profile.name}</p>
             <p className="break-all text-sm">{profile.email}</p>
-            <button className="secondary-button mt-4" type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            <button className="secondary-button mt-4" type="button" onClick={toggleTheme}>
               {theme === "dark" ? "Ativar tema claro" : "Ativar tema escuro"}
             </button>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -234,7 +271,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
           </section>
         )}
         {tasksScreen && <TaskScreen key={screen} section={screen} data={data} today={today} onData={applyData} onCreate={() => setDialog("activity")} onToggle={toggleActivity} />}
-        {(screen === "Gastos" || screen === "Categorias" || screen === "Relatórios") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
+        {(screen === "Gastos comuns" || screen === "Gastos fixos" || screen === "Categorias" || screen === "Relatórios") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
       </main>
       <div className={feedback ? "toast" : "sr-only"} role="status">{feedback}</div>
       <Dialog open={dialog === "balance"} onClose={() => setDialog(null)} title="Atualizar saldo">{dialog === "balance" && <BalanceForm onSave={saveBalance}/>}</Dialog>
