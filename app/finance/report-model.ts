@@ -6,6 +6,7 @@ export type FinanceReportData = {
   expenses: FinanceExpense[];
   renewedAt: string | null;
   issuedAt: string;
+  endedAt?: string;
 };
 
 export type CategoryReport = {
@@ -60,6 +61,6 @@ export function buildFinanceReport(data: FinanceReportData) {
   return {
     reports, totalLimit, totalSpent, totalBalance, exceeded,
     totalExceeded: exceeded.reduce((sum, category) => sum + (category.balance ?? 0), 0),
-    renewedAt: data.renewedAt, issuedAt: data.issuedAt,
+    renewedAt: data.renewedAt, issuedAt: data.issuedAt, endedAt: data.endedAt,
   };
 }

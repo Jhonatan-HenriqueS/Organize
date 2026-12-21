@@ -15,6 +15,11 @@ export type Activity = {
   categoryColor: string;
   kind: Kind;
   completed: boolean;
+  routineId?: string;
+  routineDays?: number[];
+  routineTemplate?: { title: string; description?: string; estimatedMinutes?: number; time: string; categoryId: string };
+  trackedSeconds?: number;
+  timerStartedAt?: string;
 };
 
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {

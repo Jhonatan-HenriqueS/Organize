@@ -7,6 +7,8 @@ import {
   ListTodo,
   Receipt,
   FileText,
+  ChartColumn,
+  History,
   Tags,
   LayoutDashboard,
   Settings,
@@ -60,10 +62,10 @@ export function DashboardMenu({
   mode = "overlay",
 }: DashboardMenuProps) {
   const isPersistent = mode === "persistent";
-  const tasksActive = currentPage === "Rotina" || currentPage === "Ocasional" || currentPage === "Categorias de tarefas";
+  const tasksActive = currentPage === "Rotina" || currentPage === "Ocasional" || currentPage === "Categorias de tarefas" || currentPage === "Produtividade";
   const [tasksExpanded, setTasksExpanded] = useState<boolean | null>(null);
   const showTasks = tasksExpanded ?? tasksActive;
-  const financeActive = currentPage === "Gastos comuns" || currentPage === "Gastos fixos" || currentPage === "Categorias" || currentPage === "Relatórios";
+  const financeActive = currentPage === "Gastos comuns" || currentPage === "Gastos fixos" || currentPage === "Categorias" || currentPage === "Relatórios" || currentPage === "Histórico";
   const [financeExpanded, setFinanceExpanded] = useState<boolean | null>(null);
   const showFinance = financeExpanded ?? financeActive;
 
@@ -173,7 +175,7 @@ export function DashboardMenu({
               <ChevronDown size={16} className={`transition-transform ${showTasks ? "rotate-180" : ""}`} />
             </Button>
             {showTasks && <div className="ml-8 space-y-1 border-l border-current/10 pl-3">
-              {([{ page: "Rotina", label: "Rotina", icon: CalendarDays }, { page: "Ocasional", label: "Ocasional", icon: CalendarCheck }, { page: "Categorias de tarefas", label: "Categorias", icon: Tags }] as const).map(({ page, label, icon: Icon }) =>
+              {([{ page: "Rotina", label: "Rotina", icon: CalendarDays }, { page: "Ocasional", label: "Ocasional", icon: CalendarCheck }, { page: "Categorias de tarefas", label: "Categorias", icon: Tags }, { page: "Produtividade", label: "Produtividade", icon: ChartColumn }] as const).map(({ page, label, icon: Icon }) =>
                 <Button key={page} type="button" variant="ghost" aria-current={currentPage === page ? "page" : undefined} data-active={currentPage === page}
                   onClick={() => onPageChange(page)}
                   className="menu-button h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold">
@@ -191,7 +193,7 @@ export function DashboardMenu({
               <ChevronDown size={16} className={`transition-transform ${showFinance ? "rotate-180" : ""}`} />
             </Button>
             {showFinance && <div className="ml-8 space-y-1 border-l border-current/10 pl-3">
-              {([{ label: "Gastos comuns", icon: Receipt }, { label: "Gastos fixos", icon: CalendarDays }, { label: "Categorias", icon: Tags }, { label: "Relatórios", icon: FileText }] as const).map(({ label, icon: Icon }) =>
+              {([{ label: "Gastos comuns", icon: Receipt }, { label: "Gastos fixos", icon: CalendarDays }, { label: "Categorias", icon: Tags }, { label: "Relatórios", icon: FileText }, { label: "Histórico", icon: History }] as const).map(({ label, icon: Icon }) =>
                 <Button key={label} type="button" variant="ghost" aria-current={currentPage === label ? "page" : undefined} data-active={currentPage === label}
                   onClick={() => onPageChange(label)}
                   className="menu-button h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold">

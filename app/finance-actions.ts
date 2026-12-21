@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { readSession } from "./auth/store";
 import { getDashboardData, withFinanceLock } from "./data";
+import { dateKey } from "./activities";
 import type { FinanceCategory, FinanceExpenseInput } from "./finance-types";
 
 const maximumCents = 99999999999;
@@ -76,34 +77,56 @@ export async function saveExpense(input: FinanceExpenseInput) {
   if (!input || !validId(input.id) || !validName(input.name) || !validCents(input.amountCents, 1) ||
       !validDate(input.date) || !validId(input.categoryId) || typeof input.isMonthly !== "boolean" ||
       (input.isMonthly && (typeof input.recurrenceLabel !== "string" ||
-        !input.recurrenceLabel.trim() || input.recurrenceLabel.trim().length > 120))) {
+        !input.recurrenceLabel.trim() || input.recurrenceLabel.trim().length > 120 ||
+        !(/^Renova a cada [1-9][0-9]{0,4} dias$/.test(input.recurrenceLabel) || /^Renova todo dia ([1-9]|[12][0-9]|3[01]) de cada mês$/.test(input.recurrenceLabel))))) {
     throw new Error("Gasto inválido.");
   }
 
   await withFinanceLock(async (client) => {
+    const existing = await client.query<{ schedule_id: string | null; archived_at: Date | null; is_monthly: boolean; expense_date: string }>(
+      "SELECT schedule_id,archived_at,is_monthly,to_char(expense_date,'YYYY-MM-DD') AS expense_date FROM organize_finance_expenses WHERE id=$1", [input.id]);
+    const schedule = await client.query<{ id: string; recurrence_label: string; next_due: string }>(
+      "SELECT id,recurrence_label,to_char(next_due,'YYYY-MM-DD') AS next_due FROM organize_fixed_schedules WHERE id=coalesce($1::uuid,$2::uuid) AND active",
+      [existing.rows[0]?.schedule_id ?? null,input.id]);
+    const previousSchedule = schedule.rows[0];
+    const scheduledOnly = Boolean(previousSchedule && (!existing.rowCount || existing.rows[0].archived_at));
+    if (existing.rows[0]?.archived_at && !scheduledOnly) throw new Error("Gasto fora do ciclo atual.");
     const category = await client.query<{ name: string; color: string }>(
       `SELECT name, color FROM organize_finance_categories
        WHERE id = $1 AND (
          deleted_at IS NULL OR EXISTS (
            SELECT 1 FROM organize_finance_expenses WHERE id = $2 AND category_id = $1 AND archived_at IS NULL
-         )
+         ) OR EXISTS (SELECT 1 FROM organize_fixed_schedules WHERE id=$3 AND category_id=$1 AND active)
        )`,
-      [input.categoryId, input.id],
+      [input.categoryId, input.id, previousSchedule?.id ?? null],
     );
     if (!category.rowCount) throw new Error("Categoria não encontrada.");
     const { name, color } = category.rows[0];
+    let scheduleId: string | null = null;
+    if (input.isMonthly) {
+      scheduleId = previousSchedule?.id ?? input.id;
+      await client.query(
+        `INSERT INTO organize_fixed_schedules(id,name,amount_cents,category_id,recurrence_label,next_due)
+         VALUES($1,$2,$3,$4,$5,organize_next_charge($6::date,$5))
+         ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,amount_cents=EXCLUDED.amount_cents,category_id=EXCLUDED.category_id,
+         recurrence_label=EXCLUDED.recurrence_label, next_due=CASE WHEN organize_fixed_schedules.recurrence_label=EXCLUDED.recurrence_label THEN organize_fixed_schedules.next_due ELSE EXCLUDED.next_due END,active=true`,
+        [scheduleId,input.name.trim(),input.amountCents,input.categoryId,input.recurrenceLabel, previousSchedule ? dateKey(new Date()) : input.date],
+      );
+      if (scheduledOnly) return;
+    }
+
 
     const saved = await client.query(
       `INSERT INTO organize_finance_expenses
-        (id, name, amount_cents, expense_date, category_id, category_name, category_color, is_monthly, recurrence_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        (id, name, amount_cents, expense_date, category_id, category_name, category_color, is_monthly, recurrence_label, schedule_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET
          name = EXCLUDED.name, amount_cents = EXCLUDED.amount_cents, expense_date = EXCLUDED.expense_date,
          category_id = EXCLUDED.category_id, category_name = EXCLUDED.category_name,
-         category_color = EXCLUDED.category_color, is_monthly = EXCLUDED.is_monthly, recurrence_label = EXCLUDED.recurrence_label
+         category_color = EXCLUDED.category_color, is_monthly = EXCLUDED.is_monthly, recurrence_label = EXCLUDED.recurrence_label, schedule_id=EXCLUDED.schedule_id
        WHERE organize_finance_expenses.archived_at IS NULL`,
       [input.id, input.name.trim(), input.amountCents, input.date, input.categoryId, name, color,
-        input.isMonthly, input.isMonthly ? input.recurrenceLabel!.trim() : null],
+        input.isMonthly, input.isMonthly ? input.recurrenceLabel!.trim() : null, scheduleId],
     );
     if (!saved.rowCount) throw new Error("Gasto fora do ciclo atual.");
   });
@@ -114,6 +137,7 @@ export async function deleteExpense(id: string) {
   await requireSession();
   if (!validId(id)) throw new Error("Gasto inválido.");
   await withFinanceLock(async (client) => {
+    await client.query("UPDATE organize_fixed_schedules SET active=false WHERE id=coalesce((SELECT schedule_id FROM organize_finance_expenses WHERE id=$1),$1)", [id]);
     await client.query("DELETE FROM organize_finance_expenses WHERE id = $1 AND archived_at IS NULL", [id]);
   });
   return getDashboardData();

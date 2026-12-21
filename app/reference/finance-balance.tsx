@@ -10,6 +10,7 @@ interface ExpenseSummaryCardProps {
   secondarySubtitle?: string;
   actionLabel?: string;
   actionSlot?: ReactNode;
+  walletSlot?: ReactNode;
   isAmountNegative?: boolean;
 }
 
@@ -24,6 +25,7 @@ export function ExpenseSummaryCard({
   secondarySubtitle,
   actionLabel = "Em breve...",
   actionSlot,
+  walletSlot,
   isAmountNegative = false,
 }: ExpenseSummaryCardProps) {
   const categoryLabel = selectedCategoryName ?? "Todas";
@@ -68,7 +70,7 @@ export function ExpenseSummaryCard({
         </div>
 
         <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[28px] text-white sm:h-28 sm:w-28">
-          <Wallet className="h-11 w-11 sm:h-19 sm:w-19" strokeWidth={1.8} />
+          {walletSlot ?? <Wallet className="h-11 w-11 sm:h-19 sm:w-19" strokeWidth={1.8} />}
         </div>
       </div>
     </section>

@@ -53,7 +53,7 @@ export function createFinanceReportPDF(input: FinanceReportData) {
   }
 
   function header(title: string, compact = false) {
-    const period = "Ciclo atual" + (report.renewedAt ? " desde " + date(report.renewedAt) : "");
+    const period = report.endedAt ? "Ciclo encerrado em " + date(report.endedAt) + (report.renewedAt ? " (desde " + date(report.renewedAt) + ")" : "") : "Ciclo atual" + (report.renewedAt ? " desde " + date(report.renewedAt) : "");
     const exportedAt = "Exportado em " + date(report.issuedAt);
     if (compact) {
       text("Organize", left, 14, 9, palette.orange, "bold");
@@ -133,7 +133,7 @@ export function createFinanceReportPDF(input: FinanceReportData) {
   header(categoryTitle);
   let y = 57;
   if (report.reports.length === 0) {
-    text("Nenhuma categoria ou gasto registrado no ciclo atual.", left, y + 6, 11, palette.muted);
+    text("Nenhuma categoria ou gasto registrado no ciclo.", left, y + 6, 11, palette.muted);
   }
 
   for (const category of report.reports) {

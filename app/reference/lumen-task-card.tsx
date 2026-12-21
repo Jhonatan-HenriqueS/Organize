@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CalendarDays, Check, Clock3, Hourglass, RotateCcw } from "lucide-react";
 import { displayDate, weekdays } from "../activities";
 import type { Activity } from "../activities";
@@ -10,10 +10,11 @@ function durationLabel(minutes?: number) {
   return [hours ? hours + "h" : "", remainder ? remainder + " min" : ""].filter(Boolean).join(" ");
 }
 
-export function LumenTaskCard({ activity, today, onToggle }: {
+export function LumenTaskCard({ activity, today, onToggle, extra }: {
   activity: Activity;
   today: string;
   onToggle: (id: string) => void;
+  extra?: ReactNode;
 }) {
   const { id, title, kind, category, description, date, time, completed, estimatedMinutes } = activity;
   const weekday = weekdays[new Date(date + "T12:00:00Z").getUTCDay()];
@@ -68,6 +69,7 @@ export function LumenTaskCard({ activity, today, onToggle }: {
           {completed ? <RotateCcw size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
         </button>
       </div>
+      {extra}
     </article>
   );
 }

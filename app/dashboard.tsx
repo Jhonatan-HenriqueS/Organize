@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CalendarDays, RefreshCw, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -15,9 +15,10 @@ import { Button } from "./reference/button";
 import { DashboardCharts } from "./reference/crm-charts";
 import { DashboardRecords } from "./reference/crm-agenda";
 import { logoutAll, logoutCurrent, refreshSession } from "./auth/actions";
-import { insertActivity, refreshDashboard, setActivityCompleted, updateBalance } from "./data-actions";
+import { insertActivity, refreshDashboard, scheduleBalanceRenewal, setActivityCompleted, updateBalance } from "./data-actions";
 import type { getDashboardData } from "./data";
 import { FinanceScreen } from "./finance/finance-screen";
+import { Popover, PopoverContent, PopoverTrigger } from "./finance/popover";
 import { TaskScreen, TaskForm } from "./tasks/task-screen";
 
 function Dialog({
@@ -54,14 +55,14 @@ function Dialog({
 }
 
 function BalanceForm({ onSave }: { onSave: (mode: "set" | "add" | "renew", cents: number) => void }) {
-  const [mode, setMode] = useState<"set" | "add" | "renew">("set");
+  const [mode, setMode] = useState<"set" | "add">("set");
   const [amount, setAmount] = useState("");
   const valid = /^\d{1,9}([,.]\d{1,2})?$/.test(amount.trim());
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (mode === "renew" || valid) {
-      onSave(mode, mode === "renew" ? 0 : Math.round(Number(amount.replace(",", ".")) * 100));
+    if (valid) {
+      onSave(mode, Math.round(Number(amount.replace(",", ".")) * 100));
     }
   }
 
@@ -69,19 +70,13 @@ function BalanceForm({ onSave }: { onSave: (mode: "set" | "add" | "renew", cents
     <form onSubmit={submit} className="form">
       <label>Operação
         <select value={mode} onChange={(event) => setMode(event.target.value as typeof mode)}>
-          <option value="set">Definir saldo</option><option value="add">Acrescentar saldo</option><option value="renew">Renovar agora</option>
+          <option value="set">Definir saldo</option><option value="add">Acrescentar saldo</option>
         </select>
       </label>
-      {mode === "renew" ? (
-        <p className="subtle">Abre um novo ciclo com o saldo-base atual.</p>
-      ) : (
-        <label>Valor em reais
+      <label>Valor em reais
           <input required inputMode="decimal" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </label>
-      )}
-      <button className="primary-button" type="submit" disabled={mode !== "renew" && !valid}>
-        {mode === "renew" ? "Renovar saldo" : "Salvar saldo"}
-      </button>
+      </label>
+      <Button variant="sun" size="form" type="submit" disabled={!valid}>Salvar saldo</Button>
     </form>
   );
 }
@@ -133,7 +128,8 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
   const dataRevision = useRef(0);
   const [screen, setScreen] = useState<Screen>("Dashboard");
   const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
-  const [dialog, setDialog] = useState<"activity" | "balance" | null>(null);
+  const [dialog, setDialog] = useState<"activity" | "balance" | "renew" | "schedule" | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
   const [feedback, setFeedback] = useState("");
   const today = dateKey(currentTime);
   const upcoming = getUpcomingActivities(activities, today, timeKey(currentTime));
@@ -151,7 +147,8 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
         .finally(() => { saving.current = false; });
     }
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    const interval = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 60000);
+    return () => { window.removeEventListener("focus", refresh); window.clearInterval(interval); };
   }, []);
 
   useEffect(() => {
@@ -180,7 +177,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     if (saving.current) return;
     saving.current = true;
     try {
-      setData(await updateBalance(mode, cents));
+      applyData(await updateBalance(mode, cents));
       setFeedback(mode === "renew" ? "Novo ciclo iniciado." : "Saldo atualizado.");
       setDialog(null);
     } catch {
@@ -188,6 +185,17 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     } finally {
       saving.current = false;
     }
+  }
+
+  async function saveSchedule(day: number | null) {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      applyData(await scheduleBalanceRenewal(day));
+      setFeedback(day === null ? "Renovação automática desativada." : "Renovação programada.");
+      setDialog(null);
+    } catch { setFeedback("Não foi possível programar a renovação."); }
+    finally { saving.current = false; }
   }
 
   async function saveActivity(activity: Activity) {
@@ -209,7 +217,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     if (!activity || saving.current) return;
     saving.current = true;
     try {
-      setData(await setActivityCompleted(id, !activity.completed));
+      applyData(await setActivityCompleted(id, !activity.completed));
     } catch {
       setFeedback("Não foi possível atualizar a atividade. Tente novamente.");
     } finally {
@@ -221,7 +229,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     timeZone, weekday: "long", day: "numeric", month: "long",
   }).format(currentTime);
 
-  const tasksScreen = screen === "Rotina" || screen === "Ocasional" || screen === "Categorias de tarefas";
+  const tasksScreen = screen === "Rotina" || screen === "Ocasional" || screen === "Categorias de tarefas" || screen === "Produtividade";
 
   function applyData(nextData: DashboardData) {
     dataRevision.current++;
@@ -242,6 +250,14 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
         {screen === "Dashboard" && (
           <ExpenseSummaryCard title="Saldo disponível" totalAmountCents={balance}
             subtitle={"Saldo inicial: " + moneyFormatter.format(balanceBase / 100)}
+            secondarySubtitle={data.nextRenewal ? "Próxima renovação: " + data.nextRenewal.split("-").reverse().join("/") : undefined}
+            walletSlot={<Popover open={walletOpen} onOpenChange={setWalletOpen}>
+              <PopoverTrigger asChild><button type="button" aria-label="Opções de renovação do saldo" className="grid h-full w-full place-items-center rounded-[28px] text-white hover:bg-white/10 focus-visible:outline-white"><Wallet className="h-11 w-11 sm:h-19 sm:w-19" strokeWidth={1.8}/></button></PopoverTrigger>
+              <PopoverContent side="top" align="end" sideOffset={10} className="w-56 rounded-2xl bg-white/88 p-2 shadow-xl ring-0 backdrop-blur-xl">
+                <Button variant="whiteAction" size="actionRow" onClick={() => { setWalletOpen(false); setDialog("renew"); }}><RefreshCw size={16}/> Renovar agora</Button>
+                <Button variant="whiteAction" size="actionRow" onClick={() => { setWalletOpen(false); setDialog("schedule"); }}><CalendarDays size={16}/> Programar renovação</Button>
+              </PopoverContent>
+            </Popover>}
             isAmountNegative={balance < 0}
             actionSlot={
               <Button type="button" onClick={() => setDialog("balance")}
@@ -271,10 +287,19 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
           </section>
         )}
         {tasksScreen && <TaskScreen key={screen} section={screen} data={data} today={today} onData={applyData} onCreate={() => setDialog("activity")} onToggle={toggleActivity} />}
-        {(screen === "Gastos comuns" || screen === "Gastos fixos" || screen === "Categorias" || screen === "Relatórios") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
+        {(screen === "Gastos comuns" || screen === "Gastos fixos" || screen === "Categorias" || screen === "Relatórios" || screen === "Histórico") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
       </main>
       <div className={feedback ? "toast" : "sr-only"} role="status">{feedback}</div>
       <Dialog open={dialog === "balance"} onClose={() => setDialog(null)} title="Atualizar saldo">{dialog === "balance" && <BalanceForm onSave={saveBalance}/>}</Dialog>
+      <Dialog open={dialog === "renew"} onClose={() => setDialog(null)} title="Renovar saldo">
+        {dialog === "renew" && <div className="form"><p>Encerrar o ciclo atual e restaurar o saldo-base de {moneyFormatter.format(balanceBase / 100)}? Os gastos serão preservados no histórico.</p><Button variant="sun" size="form" onClick={() => void saveBalance("renew", 0)}>Confirmar renovação</Button><Button variant="translucentAction" size="form" onClick={() => setDialog(null)}>Cancelar</Button></div>}
+      </Dialog>
+      <Dialog open={dialog === "schedule"} onClose={() => setDialog(null)} title="Programar renovação">
+        {dialog === "schedule" && <form className="form" onSubmit={(event) => { event.preventDefault(); const value = new FormData(event.currentTarget).get("day"); void saveSchedule(value ? Number(value) : null); }}>
+          <label>Dia do mês<select name="day" defaultValue={data.renewalDay ?? ""}><option value="">Desativada</option>{Array.from({ length: 31 }, (_, i) => <option key={i+1} value={i+1}>{i+1}</option>)}</select></label>
+          <p className="subtle">Nos meses mais curtos, a renovação ocorre no último dia do mês.</p><Button variant="sun" size="form" type="submit">Salvar programação</Button>
+        </form>}
+      </Dialog>
       <Dialog open={dialog === "activity"} onClose={() => setDialog(null)} title="Nova atividade">{dialog === "activity" && <TaskForm today={today} defaultKind={screen === "Rotina" ? "Rotina" : "Tarefa"} fixedKind={screen === "Rotina" ? "Rotina" : screen === "Ocasional" ? "Tarefa" : undefined} categories={activityCategories} onCategorySaved={applyData} onSave={saveActivity} />}</Dialog>
     </div>
   );

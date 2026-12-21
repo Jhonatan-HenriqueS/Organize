@@ -1,6 +1,6 @@
 # Organize
 
-Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finanças em um painel responsivo. Cadastre atividades com descrição, categoria, horário e duração estimada. Filtre tarefas e rotinas, consulte a agenda do dia e acompanhe o progresso semanal em gráficos. Defina, atualize e renove o saldo. Feito com Next.js, React e TypeScript.
+Organize é um aplicativo de gestão pessoal que reúne tarefas, rotinas e finanças em um painel responsivo. Cadastre atividades com descrição, categoria, horário e duração estimada. Filtre tarefas e rotinas, consulte a agenda do dia e acompanhe o progresso semanal em gráficos. Defina, atualize e programe a renovação do saldo. Feito com Next.js, React e TypeScript.
 
 ## Estado do projeto
 
@@ -34,7 +34,7 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, cate
 
 ### Dashboard
 
-- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. O saldo disponível é o saldo-base menos os gastos ativos. A renovação manual mantém o saldo-base, arquiva os gastos comuns e conserva os fixos.
+- **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. O saldo disponível é o saldo-base menos os gastos ativos. O ícone da carteira permite renovar com confirmação ou programar o dia do mês. Cada fechamento mantém o saldo-base e salva as despesas do ciclo no histórico. Os gastos fixos mantêm sua programação.
 - **Desempenho semanal.** Use o botão **Filtrar** para escolher período, tipo de atividade ou escala em menus separados. Compare a semana atual com a anterior. Cada atividade vale uma unidade. O percentual de cada dia divide as concluídas pelas previstas. Assim, concluir 5 de 5 ou 7 de 7 equivale a 100%. O progresso semanal soma as conclusões e as previsões da semana.
 - **Atividades por categoria.** O gráfico de rosca mostra como as atividades previstas estão distribuídas entre as categorias, conforme os filtros selecionados. A legenda exibe a contagem e o percentual.
 - **Próximas atividades.** Consulte as pendências de hoje a partir da hora atual, em ordem de horário, no fuso de Porto Velho. A primeira da lista recebe destaque. Você pode concluir uma atividade ou cadastrar outra pelo painel.
@@ -49,7 +49,7 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, cate
 
 As categorias de tarefas são independentes das categorias financeiras. Cada categoria tem nome e cor HEX, escolhida no seletor visual, e vale tanto para rotinas quanto para ocasionais. Cadastre ou edite pelo submenu **Categorias** de Tarefas.
 
-Cada cadastro representa uma ocorrência. A geração automática de novas ocorrências é uma etapa futura.
+Rotinas recorrentes permitem escolher dias da semana e são geradas até o final da semana atual. Ocorrências anteriores são preservadas. Edições da rotina afetam as futuras ocorrências sem tempo registrado. Inicie, pause, retome ou finalize o cronômetro no card, ou informe o tempo manualmente. A tela **Produtividade** compara tempo estimado, realizado e conclusões por semana e categoria.
 
 ### Finanças e configurações
 
@@ -58,7 +58,7 @@ Cada cadastro representa uma ocorrência. A geração automática de novas ocorr
 - Cada página lista apenas seu tipo de gasto e oferece o filtro por categoria. O resumo mantém o total combinado e o limite da categoria selecionada ou o saldo-base geral, com o subtotal específico da página.
 - Em **Categorias**, cadastre nome, limite em reais e escolha a cor através do seletor visual. Cadastro, edição e exclusão são armazenados no PostgreSQL.
 - Em **Relatórios**, clique em **Exportar relatório das finanças** para baixar o PDF dos gastos ativos do ciclo atual. O documento separa as categorias e ordena economia, limite atingido e excesso, com resumo consolidado e lista de categorias acima do limite. Categorias sem limite definido aparecem ao final. O limite total corresponde ao saldo-base geral, como no filtro Todas em Gastos, e o total gasto inclui todas as despesas ativas.
-- O saldo do Dashboard é recalculado após cada mudança de gasto. Os gastos comuns de ciclos renovados ficam arquivados no banco.
+- O saldo do Dashboard é recalculado após cada mudança de gasto. As despesas realizadas em ciclos encerrados ficam arquivadas, e o submenu Histórico permite exportar o PDF de cada ciclo. As cobranças fixas são registradas na data programada.
 - **Configurações** exibe o perfil e permite trocar o tema. O mesmo controle de tema está disponível no cabeçalho fixo.
 - No celular, o menu lateral abre sobre a tela. No desktop, ele fica à esquerda do conteúdo.
 
@@ -99,15 +99,15 @@ O build gera os tipos de rotas do Next.js e a versão de produção. Execute `np
 
 ## Próximas etapas
 
-- Implementar recorrência de rotinas e lembretes com 15 minutos de antecedência.
-- Implementar a consulta de histórico de ciclos e a renovação financeira automática.
+- Implementar lembretes com 15 minutos de antecedência, calendário pessoal e metas.
+- As automações de rotina, cobranças e renovação são processadas quando o aplicativo autenticado é aberto ou atualizado.
 
 ## Login e Google Authenticator
 
 O Organize tem uma conta de proprietário, sem formulário público de cadastro. Em cada login sem sessão válida, informe o usuário com a capitalização exata, a senha e o código atual do Google Authenticator.
 
 1. Abra um terminal local privado, na raiz do repositório, e rode `npm run auth:setup`. Digite a senha escolhida nos campos ocultos. No Google Authenticator, adicione uma chave **baseada em tempo**, conforme os dados mostrados no terminal, e confirme com um código válido. O script grava o hash e a chave do autenticador em `.env.local`, preservando as demais variáveis do arquivo.
-2. Aplique [`db/auth.sql`](db/auth.sql), [`db/data.sql`](db/data.sql), [`db/finance.sql`](db/finance.sql) e [`db/tasks.sql`](db/tasks.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
+2. Aplique [`db/auth.sql`](db/auth.sql), [`db/data.sql`](db/data.sql), [`db/finance.sql`](db/finance.sql), [`db/tasks.sql`](db/tasks.sql) e [`db/automation.sql`](db/automation.sql) no PostgreSQL com a credencial de migração. Configure `DATABASE_URL` para uma role de execução com acesso restrito às tabelas da aplicação. No Neon, use a conexão pooled com TLS (`sslmode=verify-full`) e mantenha a credencial exclusivamente no servidor.
 3. Reinicie o servidor local. Na Vercel, configure os valores como variáveis protegidas do ambiente escolhido. Cole o hash Argon2id com os caracteres `$` literais. As barras invertidas no arquivo local servem apenas para impedir a expansão do Next.js.
 4. Entre e abra **Configurações** para sair deste navegador ou encerrar todas as sessões. A aplicação mantém sessões individuais no PostgreSQL e renova o cookie em uso, sujeito aos limites do navegador.
 
@@ -122,4 +122,4 @@ O aplicativo usa a Vercel para executar o Next.js e o Neon para armazenar os reg
 - Configure as mesmas variáveis, como segredos do ambiente de produção, em **Environment Variables** no projeto da Vercel. A publicação a partir da branch `main` utiliza esses valores.
 - A conexão, senha de banco, hash de senha e chave TOTP ficam no servidor. Os dados são carregados após validar a sessão, e todas as operações de alteração validam a autenticação novamente.
 
-A renovação automática e a interface de histórico de ciclos ainda são etapas futuras. O banco já registra cada operação manual de saldo.
+A renovação automática aplica o dia programado ou o último dia do mês, conforme necessário. Os ciclos encerrados a partir da atualização têm dados consolidados e exportação própria.

@@ -4,12 +4,13 @@ import { createContext, useContext, useRef } from "react";
 import { Toaster } from "sonner";
 import type { DashboardData } from "../data";
 import { CategoriesContent } from "./CategoriesContent";
+import { HistoryContent } from "./HistoryContent";
 import { ReportsContent } from "./ReportsContent";
 import { GastosContent } from "./GastosContent";
 import "./finance.css";
 
 type Props = {
-  section: "Gastos comuns" | "Gastos fixos" | "Categorias" | "Relatórios";
+  section: "Gastos comuns" | "Gastos fixos" | "Categorias" | "Relatórios" | "Histórico";
   data: DashboardData;
   onData: (data: DashboardData) => void;
 };
@@ -52,7 +53,7 @@ export function FinanceScreen({ section, data, onData }: Props) {
       <div className="finance-module">
         {section === "Gastos comuns" || section === "Gastos fixos" ? (
           <GastosContent key={section} fixed={section === "Gastos fixos"} />
-        ) : section === "Categorias" ? <CategoriesContent /> : <ReportsContent />}
+        ) : section === "Categorias" ? <CategoriesContent /> : section === "Histórico" ? <HistoryContent /> : <ReportsContent />}
         <Toaster richColors position="bottom-right" />
       </div>
     </FinanceContext.Provider>

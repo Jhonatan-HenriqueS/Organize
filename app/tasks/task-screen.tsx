@@ -2,18 +2,20 @@
 
 import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import type { Activity, ActivityCategory, Kind } from "../activities";
+import { weekdays, type Activity, type ActivityCategory, type Kind } from "../activities";
 import type { DashboardData } from "../data";
-import { deleteActivityCategory } from "../data-actions";
+import { deleteActivityCategory, editRoutine } from "../data-actions";
 import { Button } from "../reference/button";
 import { CategoryActionsPopover } from "../finance/CategoryActionsPopover";
+import { ProductivityContent } from "./productivity";
+import { ActivityTimer } from "./activity-timer";
 import { LumenTaskCard } from "../reference/lumen-task-card";
 import { CategoryColor, TaskCategoryForm, TaskCategoryPicker, TaskDialog } from "./task-category";
 
-type TaskSection = "Rotina" | "Ocasional" | "Categorias de tarefas";
+type TaskSection = "Rotina" | "Ocasional" | "Categorias de tarefas" | "Produtividade";
 
 export function TaskForm({
-  today, defaultKind, categories, onCategorySaved, onSave, fixedKind,
+  today, defaultKind, categories, onCategorySaved, onSave, fixedKind, initialActivity,
 }: {
   today: string;
   defaultKind: Kind;
@@ -21,8 +23,11 @@ export function TaskForm({
   onCategorySaved: (data: DashboardData) => void;
   onSave: (activity: Activity) => void | Promise<void>;
   fixedKind?: Kind;
+  initialActivity?: Activity;
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialActivity?.categoryId ?? null);
+  const [kind, setKind] = useState<Kind>(fixedKind ?? defaultKind);
+  const [routineDays, setRoutineDays] = useState<number[]>(initialActivity?.routineDays ?? [new Date(today+"T12:00:00Z").getUTCDay()]);
   const [picker, setPicker] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -36,6 +41,7 @@ export function TaskForm({
       setError("Selecione uma categoria.");
       return;
     }
+    if (kind === "Rotina" && routineDays.length === 0) { setError("Selecione os dias da rotina."); return; }
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title")).trim();
     if (!title) return;
@@ -54,7 +60,7 @@ export function TaskForm({
         categoryId: selected.id,
         category: selected.name,
         categoryColor: selected.color,
-        kind: fixedKind ?? form.get("kind") as Kind,
+        kind, routineDays: kind === "Rotina" ? routineDays : undefined,
         completed: false,
       });
     } catch {
@@ -67,14 +73,14 @@ export function TaskForm({
   return (
     <>
       <form onSubmit={submit} className="form task-form">
-        <label>Título<input name="title" required maxLength={100} placeholder="Ex. Revisar as tarefas da semana" /></label>
-        <label>Descrição<textarea name="description" rows={3} maxLength={500} /></label>
+        <label>Título<input name="title" defaultValue={initialActivity?.title} required maxLength={100} placeholder="Ex. Revisar as tarefas da semana" /></label>
+        <label>Descrição<textarea name="description" defaultValue={initialActivity?.description} rows={3} maxLength={500} /></label>
         <div className="form-row">
-          <label>Data<input type="date" name="date" defaultValue={today} required /></label>
-          <label>Horário<input type="time" name="time" required /></label>
+          <label>Data<input type="date" name="date" defaultValue={initialActivity?.date ?? today} readOnly={Boolean(initialActivity)} required /></label>
+          <label>Horário<input type="time" name="time" defaultValue={initialActivity?.time} required /></label>
         </div>
         <div className={fixedKind ? "grid gap-3" : "form-row"}>
-          {!fixedKind && <label>Tipo<select name="kind" defaultValue={defaultKind}><option value="Rotina">Rotina</option><option value="Tarefa">Ocasional</option></select></label>}
+          {!fixedKind && <label>Tipo<select name="kind" value={kind} onChange={(event) => setKind(event.target.value as Kind)}><option value="Rotina">Rotina</option><option value="Tarefa">Ocasional</option></select></label>}
           <label>Categoria
             <Button type="button" variant="translucentAction" className="h-13 min-w-0 !justify-start gap-2 px-5" onClick={() => setPicker(true)}>
               {selected && <CategoryColor color={selected.color} />}
@@ -83,7 +89,15 @@ export function TaskForm({
             </Button>
           </label>
         </div>
-        <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" min={1} max={1440} step={1} /></label>
+        {kind === "Rotina" && <fieldset className="space-y-3">
+          <legend className="text-sm font-bold">Dias da semana</legend>
+          <div className="flex flex-wrap gap-2">
+            {weekdays.map((day,index) => <Button key={day} type="button" variant={routineDays.includes(index) ? "sun" : "translucentAction"} aria-pressed={routineDays.includes(index)}
+              className="h-10 px-3" onClick={() => setRoutineDays((previous) => previous.includes(index) ? previous.filter((item)=>item!==index) : [...previous,index])}>{day}</Button>)}
+            <Button variant="translucentAction" type="button" className="h-10 px-3" onClick={() => setRoutineDays([0,1,2,3,4,5,6])}>Todos os dias</Button>
+          </div>
+        </fieldset>}
+        <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" defaultValue={initialActivity?.estimatedMinutes} min={1} max={1440} step={1} /></label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <Button variant="sun" size="form" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar atividade"}</Button>
       </form>
@@ -106,6 +120,7 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [page, setPage] = useState(0);
+  const [editingRoutine, setEditingRoutine] = useState<Activity>();
   const heading = useRef<HTMLHeadingElement>(null);
   const selected = data.activityCategories.find((category) => category.id === selectedId);
   const tasks = data.activities.filter((activity) =>
@@ -151,7 +166,7 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
           </div>
         ) : (
           <div className="lumen-activities grid gap-7 xl:grid-cols-2">
-            {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} />)}
+            {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} extra={<ActivityTimer activity={activity} onData={onData} onEditRoutine={activity.kind === "Rotina" ? () => setEditingRoutine(activity) : undefined} />} />)}
           </div>
         )}
         {pageCount > 1 && (
@@ -162,6 +177,13 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
           </nav>
         )}
       </section>
+      {editingRoutine && <TaskDialog title="Editar rotina" onClose={() => setEditingRoutine(undefined)}>
+        <p className="mb-4 text-sm text-(--muted)">As alterações valem para as próximas ocorrências. O histórico permanece registrado.</p>
+        <TaskForm today={today} defaultKind="Rotina" fixedKind="Rotina" initialActivity={editingRoutine.routineTemplate ? { ...editingRoutine, ...editingRoutine.routineTemplate } : editingRoutine}
+          categories={data.activityCategories} onCategorySaved={onData} onSave={async (activity) => {
+            onData(await editRoutine(editingRoutine.routineId ?? editingRoutine.id,activity)); setEditingRoutine(undefined);
+          }} />
+      </TaskDialog>}
       {picker && <TaskCategoryPicker categories={data.activityCategories} selectedId={selected?.id ?? null} all
         onSelect={(id) => { setSelectedId(id); setPage(0); }} onSaved={onData} onClose={() => setPicker(false)} />}
     </section>
@@ -243,7 +265,7 @@ export function TaskScreen({ section, data, today, onData, onCreate, onToggle }:
 }) {
   return (
     <div className="finance-module">
-      {section === "Categorias de tarefas"
+      {section === "Produtividade" ? <ProductivityContent data={data} today={today} /> : section === "Categorias de tarefas"
         ? <TaskCategories categories={data.activityCategories} onData={onData} />
         : <TaskList key={section} section={section} data={data} today={today} onData={onData} onCreate={onCreate} onToggle={onToggle} />}
     </div>

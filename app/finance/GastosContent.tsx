@@ -11,6 +11,7 @@ import { MonthlyExpenseModal } from "./MonthlyExpenseModal";
 import { Button } from "../reference/button";
 import { formatCurrency } from "./currency";
 import { deleteExpense } from "../finance-actions";
+import type { FinanceExpense } from "../finance-types";
 import { useFinance } from "./finance-screen";
 
 const EXPENSE_MODAL_ANIMATION_MS = 180;
@@ -25,7 +26,7 @@ function formatDateLabel(dateKey: string) {
 // Conteúdo da página de gastos.
 // Aqui o usuário cria, visualiza e exclui despesas sem trocar de rota.
 export function GastosContent({ fixed }: { fixed: boolean }) {
-  const { data: { expenses, categories, balanceBase: balanceCents }, perform } = useFinance();
+  const { data: { expenses, categories, fixedSchedules, balanceBase: balanceCents }, perform } = useFinance();
   const closeTimerRef = useRef<number | null>(null);
   const [isModalMounted, setIsModalMounted] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,14 +39,18 @@ export function GastosContent({ fixed }: { fixed: boolean }) {
   const categoryScopedExpenses = selectedCategory
     ? expenses.filter((expense) => expense.categoryId === selectedCategory.id)
     : expenses;
-  const pageExpenses = expenses.filter((expense) => expense.isMonthly === fixed);
-  const filteredExpenses = categoryScopedExpenses.filter((expense) => expense.isMonthly === fixed);
+  const scheduled: FinanceExpense[] = fixed ? fixedSchedules.filter((schedule) =>
+    !expenses.some((expense) => expense.scheduleId === schedule.id)).map((schedule) => ({
+      ...schedule, date: schedule.nextDue, isMonthly: true, scheduleId: schedule.id, scheduledOnly: true,
+    })) : [];
+  const pageExpenses = [...expenses.filter((expense) => expense.isMonthly === fixed), ...scheduled];
+  const filteredExpenses = selectedCategory ? pageExpenses.filter((expense) => expense.categoryId === selectedCategory.id) : pageExpenses;
   const pageTitle = fixed ? "Gastos fixos" : "Gastos comuns";
   const expenseListTitle = selectedCategory ? `${pageTitle} em ${selectedCategory.name}` : pageTitle;
   const emptyTitle = selectedCategory
     ? `Nenhum gasto ${fixed ? "fixo" : "comum"} em ${selectedCategory.name}.`
     : `Nenhum gasto ${fixed ? "fixo" : "comum"} criado ainda.`;
-  const pageTotal = filteredExpenses.reduce((total, expense) => total + expense.amountCents, 0);
+  const pageTotal = filteredExpenses.reduce((total, expense) => total + (expense.scheduledOnly ? 0 : expense.amountCents), 0);
   const emptyDescription = selectedCategory
     ? "Escolha outra categoria ou registre um gasto para este setor."
     : "Clique em “Criar gasto” para registrar sua primeira despesa.";
@@ -147,8 +152,9 @@ export function GastosContent({ fixed }: { fixed: boolean }) {
                         {expense.name}
                       </p>
                       <p className="mt-1 truncate text-xs font-semibold text-slate-500">
-                        {expense.categoryName} • {formatDateLabel(expense.date)}
+                        {expense.categoryName} • {expense.scheduledOnly ? "Próxima cobrança: " : ""}{formatDateLabel(expense.date)}
                       </p>
+                      {expense.scheduledOnly && <p className="mt-1 text-xs font-semibold text-slate-500">Programado</p>}
                       {expense.recurrenceLabel ? (
                         <p className="mt-1 truncate text-xs font-semibold text-[#ff6500]">
                           {expense.recurrenceLabel}
