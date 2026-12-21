@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import type { ActivityCategory } from "../activities";
 import type { DashboardData } from "../data";
+import { Button } from "../reference/button";
 import { saveActivityCategory } from "../data-actions";
 
 export function TaskDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -18,14 +19,14 @@ export function TaskDialog({ title, onClose, children }: { title: string; onClos
   }, []);
 
   return (
-    <dialog ref={ref} className="dialog" aria-label={title}
+    <dialog ref={ref} className="dialog task-dialog" aria-label={title}
       onCancel={(event) => { event.preventDefault(); event.stopPropagation(); onClose(); }}
       onClose={(event) => event.stopPropagation()}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="dialog-inner">
         <div className="dialog-heading">
           <h2>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><X size={20} /></button>
+          <Button type="button" variant="glassIcon" size="appIcon" aria-label="Fechar" onClick={onClose}><X size={20} /></Button>
         </div>
         {children}
       </div>
@@ -81,7 +82,7 @@ export function TaskCategoryForm({
   }
 
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form task-form" onSubmit={submit}>
       <label>Nome da categoria
         <input required maxLength={100} placeholder="Ex.: Casa, Estudos, Saúde" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
@@ -100,8 +101,8 @@ export function TaskCategoryForm({
       </fieldset>
       {error && <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        {onCancel && <button type="button" className="secondary-button flex-1" onClick={onCancel}>Cancelar</button>}
-        <button type="submit" className="primary-button flex-1" disabled={saving}>{saving ? "Salvando..." : category ? "Salvar categoria" : "Criar categoria"}</button>
+        {onCancel && <Button type="button" variant="translucentAction" className="h-12 flex-1" onClick={onCancel}>Cancelar</Button>}
+        <Button type="submit" variant="sun" className="h-12 flex-1" disabled={saving}>{saving ? "Salvando..." : category ? "Salvar categoria" : "Criar categoria"}</Button>
       </div>
     </form>
   );
@@ -125,13 +126,13 @@ export function TaskCategoryPicker({
   }
   function option(name: string, id: string | null, color?: string) {
     return (
-      <button key={id ?? "all"} type="button"
-        className="secondary-button w-full !justify-start gap-3 text-left"
+      <Button key={id ?? "all"} type="button" variant="translucentAction"
+        className="h-12 w-full !justify-start gap-3 px-4 text-left"
         aria-pressed={selectedId === id} onClick={() => select(id)}>
         {color && <CategoryColor color={color} />}
         <span className="min-w-0 flex-1 truncate">{name}</span>
         {selectedId === id && <Check size={16} className="shrink-0" aria-hidden="true" />}
-      </button>
+      </Button>
     );
   }
 
@@ -147,7 +148,7 @@ export function TaskCategoryPicker({
             {sorted.map((category) => option(category.name, category.id, category.color))}
             {sorted.length === 0 && <p className="p-3 text-sm text-(--muted)">Nenhuma categoria cadastrada.</p>}
           </div>
-          <button type="button" className="primary-button w-full" onClick={() => setCreating(true)}><Plus size={17} /> Criar categoria</button>
+          <Button type="button" variant="sun" size="form" onClick={() => setCreating(true)}><Plus size={17} /> Criar categoria</Button>
         </div>
       )}
     </TaskDialog>

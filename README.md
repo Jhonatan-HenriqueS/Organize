@@ -35,14 +35,14 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, cate
 ### Dashboard
 
 - **Saldo disponível.** Abra **Atualizar saldo** para definir um valor, acrescentar dinheiro ou abrir um novo ciclo. O saldo disponível é o saldo-base menos os gastos ativos. A renovação manual mantém o saldo-base, arquiva os gastos comuns e conserva os fixos.
-- **Desempenho semanal.** Compare a semana atual com a anterior e filtre por tipo de atividade. Cada atividade vale uma unidade. O percentual de cada dia divide as concluídas pelas previstas. Assim, concluir 5 de 5 ou 7 de 7 equivale a 100%. O progresso semanal soma as conclusões e as previsões da semana.
+- **Desempenho semanal.** Use o botão **Filtrar** para escolher período, tipo de atividade ou escala em menus separados. Compare a semana atual com a anterior. Cada atividade vale uma unidade. O percentual de cada dia divide as concluídas pelas previstas. Assim, concluir 5 de 5 ou 7 de 7 equivale a 100%. O progresso semanal soma as conclusões e as previsões da semana.
 - **Atividades por categoria.** O gráfico de rosca mostra como as atividades previstas estão distribuídas entre as categorias, conforme os filtros selecionados. A legenda exibe a contagem e o percentual.
 - **Próximas atividades.** Consulte as pendências de hoje a partir da hora atual, em ordem de horário, no fuso de Porto Velho. A primeira da lista recebe destaque. Você pode concluir uma atividade ou cadastrar outra pelo painel.
 
 ### Tarefas e rotinas
 
 1. Abra **Tarefas** no menu lateral e escolha **Rotina**, **Ocasional** ou **Categorias**.
-2. Nas duas telas de atividades, clique em **Nova atividade** e informe título, data, horário e categoria. Descrição e duração estimada são opcionais.
+2. Nas duas telas de atividades, com a mesma estrutura de painel e botões de Finanças, clique em **Nova atividade** e informe título, data, horário e categoria. Descrição e duração estimada são opcionais.
 3. Se necessário, crie uma categoria pelo seletor de categorias do próprio cadastro. O formulário da atividade permanece aberto.
 4. Filtre a lista pela categoria desejada ou consulte todas. O filtro também permite criar uma categoria quando necessário.
 5. Marque a atividade como concluída pelo botão no card. Use a ação de reabertura se precisar corrigir a marcação.

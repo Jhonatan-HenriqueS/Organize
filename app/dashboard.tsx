@@ -36,7 +36,7 @@ function Dialog({
     <dialog
       ref={dialog}
       aria-label={title}
-      className="dialog"
+      className={title === "Nova atividade" ? "dialog task-dialog" : "dialog"}
       onClose={(event) => { if (event.target === event.currentTarget) onClose(); }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();

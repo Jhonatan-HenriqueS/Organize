@@ -9,21 +9,20 @@ import {
   PopoverTrigger,
 } from "./popover";
 import { Button } from "../reference/button";
-import type { FinanceCategory as ExpenseCategory } from "../finance-types";
 
-interface CategoryActionsPopoverProps {
-  category: ExpenseCategory;
-  onEdit: (category: ExpenseCategory) => void;
+interface CategoryActionsPopoverProps<Category extends { id: string; name: string }> {
+  category: Category;
+  onEdit: (category: Category) => void;
   onDelete: (categoryId: string) => void;
 }
 
 // Popover de ações de uma categoria.
 // Ele substitui os botões soltos por um botão de informações que abre editar/excluir.
-export function CategoryActionsPopover({
+export function CategoryActionsPopover<Category extends { id: string; name: string }>({
   category,
   onEdit,
   onDelete,
-}: CategoryActionsPopoverProps) {
+}: CategoryActionsPopoverProps<Category>) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Fecha o popover e chama a edição usando a mesma função que já existia.

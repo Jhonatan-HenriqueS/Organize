@@ -1,4 +1,4 @@
-import { ArrowUpRight, CheckCheck, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChartColumn, Check, CheckCheck, ChevronDown, ChevronUp, ListTodo, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Activity, Kind } from '../activities';
 import { addDays, displayDate, getWeekProgress, weekStart } from '../activities';
@@ -14,6 +14,7 @@ import {
     YAxis,
 } from 'recharts';
 import { Button } from './button';
+import { Popover, PopoverContent, PopoverTrigger } from '../finance/popover';
 import { Card, CardContent, CardHeader, CardTitle } from './card';
 import { cn } from './utils';
 import { dashboardCardClass, formatCount, formatPercentage } from './crm-style';
@@ -48,22 +49,8 @@ export function DashboardCharts({ activities, today, agenda }: {
             <DashboardBarChart
                 progress={progress} scale={scale}
                 dates={displayDate(start) + ' a ' + displayDate(addDays(start, 6))}
-                periodFilter={
-                    <select aria-label="Período do gráfico" className="crm-filter" value={period} onChange={(event) => setPeriod(event.target.value)}>
-                        <option value="current">Semana atual</option>
-                        <option value="previous">Semana anterior</option>
-                    </select>
-                }
-                detailFilters={
-                    <div className="flex flex-wrap gap-2">
-                        <select aria-label="Tipo de atividade" className="crm-filter" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
-                            <option value="Todas">Todas</option><option value="Rotina">Rotinas</option><option value="Tarefa">Ocasionais</option>
-                        </select>
-                        <select aria-label="Escala do gráfico" className="crm-filter" value={scale} onChange={(event) => setScale(event.target.value as typeof scale)}>
-                            <option value="percent">Percentual</option><option value="count">Quantidade</option>
-                        </select>
-                    </div>
-                }
+                filter={<WeeklyChartFilter period={period} kind={kind} scale={scale}
+                    onPeriod={setPeriod} onKind={setKind} onScale={setScale} />}
             />
             <DashboardCategoryChart data={{ categories: categoryData, total: progress.planned, completed: progress.complete }} />
             {agenda}
@@ -71,9 +58,71 @@ export function DashboardCharts({ activities, today, agenda }: {
     );
 }
 
-function DashboardBarChart({ progress, scale, dates, periodFilter, detailFilters }: {
+type FilterPanel = "menu" | "period" | "kind" | "scale";
+
+function WeeklyChartFilter({ period, kind, scale, onPeriod, onKind, onScale }: {
+    period: string; kind: Kind | "Todas"; scale: "count" | "percent";
+    onPeriod: (value: string) => void;
+    onKind: (value: Kind | "Todas") => void;
+    onScale: (value: "count" | "percent") => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [panel, setPanel] = useState<FilterPanel>("menu");
+    const options = {
+        period: [
+            { label: "Semana atual", selected: period === "current", select: () => onPeriod("current") },
+            { label: "Semana anterior", selected: period === "previous", select: () => onPeriod("previous") },
+        ],
+        kind: [
+            { label: "Todas", selected: kind === "Todas", select: () => onKind("Todas") },
+            { label: "Rotinas", selected: kind === "Rotina", select: () => onKind("Rotina") },
+            { label: "Ocasionais", selected: kind === "Tarefa", select: () => onKind("Tarefa") },
+        ],
+        scale: [
+            { label: "Percentual", selected: scale === "percent", select: () => onScale("percent") },
+            { label: "Quantidade", selected: scale === "count", select: () => onScale("count") },
+        ],
+    };
+    const panels = [
+        { id: "period", label: "Período", icon: CalendarDays },
+        { id: "kind", label: "Tipo de atividade", icon: ListTodo },
+        { id: "scale", label: "Escala", icon: ChartColumn },
+    ] as const;
+
+    function changeOpen(next: boolean) {
+        setOpen(next);
+        if (next) setPanel("menu");
+    }
+
+    return (
+        <Popover open={open} onOpenChange={changeOpen}>
+            <PopoverTrigger asChild>
+                <Button type="button" variant="secondary" size="default" aria-label="Filtrar desempenho semanal"
+                    className="rounded-xl bg-(--ref-muted) text-muted-foreground">
+                    <SlidersHorizontal size={16} /> Filtrar
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent key={panel} side="top" align="end" sideOffset={10}
+                aria-label={panel === "menu" ? "Filtros do desempenho semanal" : panels.find((item) => item.id === panel)?.label}
+                className="w-52 max-w-[calc(100dvw-2rem)] rounded-2xl bg-white/88 p-2 shadow-[0_18px_48px_rgba(15,23,42,0.16),0_14px_34px_rgba(255,136,0,0.1)] ring-0 backdrop-blur-xl">
+                {panel === "menu" ? panels.map(({ id, label, icon: Icon }) => (
+                    <Button key={id} type="button" variant="whiteAction" size="actionRow" onClick={() => setPanel(id)}>
+                        <Icon size={15} /> {label} <ChevronDown className="ml-auto -rotate-90" size={15} />
+                    </Button>
+                )) : options[panel].map(({ label, selected, select }) => (
+                    <Button key={label} type="button" variant="whiteAction" size="actionRow" aria-pressed={selected}
+                        onClick={() => { select(); setOpen(false); }}>
+                        {label}{selected && <Check className="ml-auto" size={15} />}
+                    </Button>
+                ))}
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+function DashboardBarChart({ progress, scale, dates, filter }: {
     progress: ReturnType<typeof getWeekProgress>; scale: 'count' | 'percent';
-    dates: string; periodFilter: React.ReactNode; detailFilters: React.ReactNode;
+    dates: string; filter: React.ReactNode;
 }) {
     const chartData = progress.days.map((day, index) => ({
         ...day,
@@ -94,7 +143,7 @@ function DashboardBarChart({ progress, scale, dates, periodFilter, detailFilters
                             Desempenho semanal
                         </h2>
                     </CardTitle>
-                    {periodFilter}
+                    {filter}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-3">
                     <p className="text-3xl font-semibold tracking-[-0.04em] tabular-nums">
@@ -107,7 +156,6 @@ function DashboardBarChart({ progress, scale, dates, periodFilter, detailFilters
                         />
                         Progresso da semana
                     </span>
-                    <div className="sm:ml-auto">{detailFilters}</div>
                 </div>
             </CardHeader>
             <CardContent className="min-w-0 px-3 pt-6 pb-4 sm:px-5 sm:pb-5">

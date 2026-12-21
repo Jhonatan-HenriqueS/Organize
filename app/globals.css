@@ -311,3 +311,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   padding: 20px;
 }
 .login-panel { width: min(100%, 420px); }
+
+.task-dialog { width: min(calc(100% - 32px), 576px); border: 0; border-radius: 34px; }
+.task-dialog .dialog-inner { padding: 24px; }
+.task-dialog .dialog-heading { margin-bottom: 24px; }
+.task-dialog .dialog-heading h2 { font-size: 24px; font-weight: 700; }
+.task-form { gap: 20px; }
+.task-form label { gap: 12px; font-size: 14px; font-weight: 700; }
+.task-form :is(input, select, textarea) { min-height: 52px; border: 0; border-radius: 16px; padding: 12px 20px; box-shadow: 0 10px 26px rgba(255,136,0,.08); }
+.shell[data-theme="dark"] .task-dialog :is([data-variant="glassIcon"],[data-variant="translucentAction"]) { background: var(--input); color: var(--text); }
+@media (min-width: 640px) { .task-dialog .dialog-inner { padding: 32px; } }

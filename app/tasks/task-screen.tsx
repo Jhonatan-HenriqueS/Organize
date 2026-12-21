@@ -1,10 +1,12 @@
 "use client";
 
-import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { Activity, ActivityCategory, Kind } from "../activities";
 import type { DashboardData } from "../data";
 import { deleteActivityCategory } from "../data-actions";
+import { Button } from "../reference/button";
+import { CategoryActionsPopover } from "../finance/CategoryActionsPopover";
 import { LumenTaskCard } from "../reference/lumen-task-card";
 import { CategoryColor, TaskCategoryForm, TaskCategoryPicker, TaskDialog } from "./task-category";
 
@@ -64,7 +66,7 @@ export function TaskForm({
 
   return (
     <>
-      <form onSubmit={submit} className="form">
+      <form onSubmit={submit} className="form task-form">
         <label>Título<input name="title" required maxLength={100} placeholder="Ex. Revisar as tarefas da semana" /></label>
         <label>Descrição<textarea name="description" rows={3} maxLength={500} /></label>
         <div className="form-row">
@@ -74,16 +76,16 @@ export function TaskForm({
         <div className={fixedKind ? "grid gap-3" : "form-row"}>
           {!fixedKind && <label>Tipo<select name="kind" defaultValue={defaultKind}><option value="Rotina">Rotina</option><option value="Tarefa">Ocasional</option></select></label>}
           <label>Categoria
-            <button type="button" className="secondary-button min-w-0 !justify-start gap-2" onClick={() => setPicker(true)}>
+            <Button type="button" variant="translucentAction" className="h-13 min-w-0 !justify-start gap-2 px-5" onClick={() => setPicker(true)}>
               {selected && <CategoryColor color={selected.color} />}
               <span className="min-w-0 flex-1 truncate text-left">{selected?.name ?? "Selecionar categoria"}</span>
               <ChevronDown size={15} className="shrink-0" />
-            </button>
+            </Button>
           </label>
         </div>
         <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" min={1} max={1440} step={1} /></label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
-        <button className="primary-button" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar atividade"}</button>
+        <Button variant="sun" size="form" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar atividade"}</Button>
       </form>
       {picker && <TaskCategoryPicker categories={categories} selectedId={selectedId}
         onSelect={(id) => { setSelectedId(id); setError(""); }} onSaved={onCategorySaved} onClose={() => setPicker(false)} />}
@@ -127,33 +129,39 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
   }
 
   return (
-    <section className="lumen-activities" aria-labelledby="activities-title">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="activities-title" ref={heading} className="scroll-mt-28 page-title">{section === "Rotina" ? "Rotinas" : "Tarefas ocasionais"}</h2>
-        <button type="button" className="primary-button" onClick={onCreate}><Plus size={18} /> Nova atividade</button>
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6" aria-labelledby="activities-title">
+      <div className="flex justify-end">
+        <Button type="button" variant="sun" size="cta" onClick={onCreate}>Nova atividade <Plus size={18} strokeWidth={2.2} /></Button>
       </div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-semibold">Atividades cadastradas</h3>
-        <button type="button" className="lumen-filters inline-flex min-h-11 max-w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold" onClick={() => setPicker(true)}>
-          {selected && <CategoryColor color={selected.color} />}
-          <span className="truncate">Categoria: {selected?.name ?? "Todas"}</span>
-          <ChevronDown size={16} className="shrink-0" />
-        </button>
-      </div>
-      {tasks.length === 0 ? (
-        <p className="lumen-detail rounded-2xl p-6 text-center text-sm text-(--lumen-muted)">Nenhuma atividade com este filtro.</p>
-      ) : (
-        <div className="grid gap-7 xl:grid-cols-2">
-          {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} />)}
+      <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 id="activities-title" ref={heading} className="scroll-mt-28 text-sm font-bold text-slate-950">Atividades cadastradas</h2>
+          <Button type="button" variant="translucentAction" className="h-12 w-full justify-between gap-3 px-4 text-sm font-bold sm:w-auto sm:min-w-40" onClick={() => setPicker(true)}>
+            <span className="flex min-w-0 items-center gap-2">
+              <SlidersHorizontal size={16} strokeWidth={2.1} />
+              {selected && <CategoryColor color={selected.color} />}
+              <span className="truncate">{selected?.name ?? "Filtrar"}</span>
+            </span>
+            <ChevronDown size={16} className="shrink-0" />
+          </Button>
         </div>
-      )}
-      {pageCount > 1 && (
-        <nav className="mt-5 flex flex-wrap items-center justify-end gap-2" aria-label="Páginas das atividades">
-          <button type="button" className="lumen-filter min-h-10 rounded-lg px-2.5 text-xs" disabled={currentPage === 0} onClick={() => changePage(currentPage - 1)}>Anterior</button>
-          <span className="text-xs text-(--lumen-muted)" aria-live="polite">{currentPage + 1} de {pageCount}</span>
-          <button type="button" className="lumen-filter min-h-10 rounded-lg px-2.5 text-xs" disabled={currentPage + 1 === pageCount} onClick={() => changePage(currentPage + 1)}>Seguinte</button>
-        </nav>
-      )}
+        {tasks.length === 0 ? (
+          <div className="flex min-h-44 flex-col items-center justify-center rounded-3xl bg-orange-50/70 px-4 text-center">
+            <p className="text-sm font-bold text-slate-950">Nenhuma atividade com este filtro.</p>
+          </div>
+        ) : (
+          <div className="lumen-activities grid gap-7 xl:grid-cols-2">
+            {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} />)}
+          </div>
+        )}
+        {pageCount > 1 && (
+          <nav className="mt-5 flex flex-wrap items-center justify-end gap-2" aria-label="Páginas das atividades">
+            <Button type="button" variant="translucentAction" className="min-h-10 px-3 text-xs" disabled={currentPage === 0} onClick={() => changePage(currentPage - 1)}>Anterior</Button>
+            <span className="text-xs text-slate-500" aria-live="polite">{currentPage + 1} de {pageCount}</span>
+            <Button type="button" variant="translucentAction" className="min-h-10 px-3 text-xs" disabled={currentPage + 1 === pageCount} onClick={() => changePage(currentPage + 1)}>Seguinte</Button>
+          </nav>
+        )}
+      </section>
       {picker && <TaskCategoryPicker categories={data.activityCategories} selectedId={selected?.id ?? null} all
         onSelect={(id) => { setSelectedId(id); setPage(0); }} onSaved={onData} onClose={() => setPicker(false)} />}
     </section>
@@ -162,20 +170,18 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
 
 function TaskCategories({ categories, onData }: { categories: ActivityCategory[]; onData: (data: DashboardData) => void }) {
   const [categoryModal, setCategoryModal] = useState<"create" | ActivityCategory>();
-  const [confirmDelete, setConfirmDelete] = useState<ActivityCategory>();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function remove() {
-    if (!confirmDelete || saving) return;
+  async function remove(id: string) {
+    if (saving) return;
     setSaving(true);
     setError("");
     setMessage("");
     try {
-      const data = await deleteActivityCategory(confirmDelete.id);
+      const data = await deleteActivityCategory(id);
       onData(data);
-      setConfirmDelete(undefined);
       setMessage("Categoria excluída com sucesso.");
     } catch {
       setError("Não foi possível excluir a categoria. Tente novamente.");
@@ -185,32 +191,36 @@ function TaskCategories({ categories, onData }: { categories: ActivityCategory[]
   }
 
   return (
-    <section className="lumen-activities" aria-label="Categorias de tarefas">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="page-title">Categorias de tarefas</h2>
-        <button type="button" className="primary-button" onClick={() => { setCategoryModal("create"); setMessage(""); }}>
-          <Plus size={18} /> Criar categoria
-        </button>
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6" aria-label="Categorias de tarefas">
+      <div className="rounded-[30px] bg-white p-5 shadow-[0_18px_54px_rgba(255,136,0,0.12),0_22px_65px_rgba(45,35,24,0.08)] sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="mt-2 text-2xl font-bold text-slate-950">Categorias de tarefas</h2>
+          <Button type="button" variant="sun" size="cta" onClick={() => { setCategoryModal("create"); setMessage(""); setError(""); }}>
+            Criar categoria <Plus size={18} strokeWidth={2.2} />
+          </Button>
+        </div>
       </div>
-      <div className="lumen-task-card min-w-0 rounded-[34px] p-6 sm:p-8">
-        <h3 className="mb-6 text-2xl font-semibold tracking-[-0.04em]">Categorias cadastradas</h3>
+      <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
         {categories.length ? (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {categories.map((category) => (
-              <article key={category.id} className="lumen-detail rounded-[28px] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3"><CategoryColor color={category.color} /><h4 className="min-w-0 break-all text-lg font-semibold">{category.name}</h4></div>
-                  <div className="flex items-center gap-2">
-                    <button type="button" className="secondary-button" onClick={() => { setCategoryModal(category); setMessage(""); }} aria-label={"Editar categoria " + category.name}><Pencil size={16} /></button>
-                    <button type="button" className="secondary-button !text-red-500" onClick={() => { setError(""); setConfirmDelete(category); }} aria-label={"Excluir categoria " + category.name}><Trash2 size={16} /></button>
-                  </div>
+              <article key={category.id} className="flex items-center justify-between gap-3 rounded-2xl bg-orange-50/45 p-3 shadow-[0_10px_26px_rgba(255,136,0,0.1),0_10px_24px_rgba(15,23,42,0.05)]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="h-7 w-7 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.55),0_4px_10px_rgba(15,23,42,0.12)]" style={{ backgroundColor: category.color }} aria-hidden="true" />
+                  <h3 className="truncate text-sm font-semibold text-slate-950">{category.name}</h3>
                 </div>
+                <CategoryActionsPopover category={category} onEdit={() => { setCategoryModal(category); setMessage(""); setError(""); }} onDelete={remove} />
               </article>
             ))}
           </div>
-        ) : <p className="lumen-detail rounded-[28px] p-6 text-center text-sm text-(--lumen-muted)">Nenhuma categoria cadastrada.</p>}
-        {message && <p role="status" className="mt-4 text-sm text-(--lumen-accent)">{message}</p>}
-      </div>
+        ) : (
+          <div className="flex min-h-44 flex-col items-center justify-center rounded-3xl bg-orange-50/70 px-4 text-center">
+            <p className="text-sm font-bold text-slate-950">Nenhuma categoria cadastrada.</p>
+          </div>
+        )}
+        {message && <p role="status" className="mt-4 text-sm text-green-600">{message}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-red-500">{error}</p>}
+      </section>
       {categoryModal && <TaskDialog title={categoryModal === "create" ? "Nova categoria" : "Editar categoria"} onClose={() => setCategoryModal(undefined)}>
         <TaskCategoryForm category={categoryModal === "create" ? undefined : categoryModal} categories={categories}
           onCancel={() => setCategoryModal(undefined)} onSaved={(data) => {
@@ -218,14 +228,6 @@ function TaskCategories({ categories, onData }: { categories: ActivityCategory[]
             setMessage(categoryModal === "create" ? "Categoria criada com sucesso." : "Categoria atualizada com sucesso.");
             setCategoryModal(undefined);
           }} />
-      </TaskDialog>}
-      {confirmDelete && <TaskDialog title="Excluir categoria" onClose={() => !saving && setConfirmDelete(undefined)}>
-        <p className="mb-5 text-sm">Deseja excluir a categoria “{confirmDelete.name}”?</p>
-        {error && <p role="alert" className="mb-3 text-sm text-red-500">{error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="secondary-button flex-1" disabled={saving} onClick={() => setConfirmDelete(undefined)}>Cancelar</button>
-          <button type="button" className="secondary-button flex-1 !text-red-500" disabled={saving} onClick={remove}>Excluir</button>
-        </div>
       </TaskDialog>}
     </section>
   );
@@ -239,7 +241,11 @@ export function TaskScreen({ section, data, today, onData, onCreate, onToggle }:
   onCreate: () => void;
   onToggle: (id: string) => void;
 }) {
-  return section === "Categorias de tarefas"
-    ? <TaskCategories categories={data.activityCategories} onData={onData} />
-    : <TaskList key={section} section={section} data={data} today={today} onData={onData} onCreate={onCreate} onToggle={onToggle} />;
+  return (
+    <div className="finance-module">
+      {section === "Categorias de tarefas"
+        ? <TaskCategories categories={data.activityCategories} onData={onData} />
+        : <TaskList key={section} section={section} data={data} today={today} onData={onData} onCreate={onCreate} onToggle={onToggle} />}
+    </div>
+  );
 }
