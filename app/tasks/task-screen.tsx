@@ -110,6 +110,23 @@ export function TaskForm({
   );
 }
 
+function TaskCreationCard({ title, actionLabel, onCreate }: {
+  title: string;
+  actionLabel: string;
+  onCreate: () => void;
+}) {
+  return (
+    <div className="rounded-[30px] bg-white p-5 shadow-[0_18px_54px_rgba(255,136,0,0.12),0_22px_65px_rgba(45,35,24,0.08)] sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="mt-2 text-2xl font-bold text-slate-950">{title}</h2>
+        <Button type="button" variant="sun" size="cta" onClick={onCreate}>
+          {actionLabel} <Plus size={18} strokeWidth={2.2} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 const activitiesPerPage = 8;
 
 function TaskList({ section, data, today, onData, onCreate, onToggle }: {
@@ -148,9 +165,7 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6" aria-labelledby="activities-title">
-      <div className="flex justify-end">
-        <Button type="button" variant="sun" size="cta" onClick={onCreate}>Nova atividade <Plus size={18} strokeWidth={2.2} /></Button>
-      </div>
+      <TaskCreationCard title={section} actionLabel="Nova atividade" onCreate={onCreate} />
       <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 id="activities-title" ref={heading} className="scroll-mt-28 text-sm font-bold text-slate-950">Atividades cadastradas</h2>
@@ -217,14 +232,8 @@ function TaskCategories({ categories, onData }: { categories: ActivityCategory[]
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6" aria-label="Categorias de tarefas">
-      <div className="rounded-[30px] bg-white p-5 shadow-[0_18px_54px_rgba(255,136,0,0.12),0_22px_65px_rgba(45,35,24,0.08)] sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="mt-2 text-2xl font-bold text-slate-950">Categorias de tarefas</h2>
-          <Button type="button" variant="sun" size="cta" onClick={() => { setCategoryModal("create"); setMessage(""); setError(""); }}>
-            Criar categoria <Plus size={18} strokeWidth={2.2} />
-          </Button>
-        </div>
-      </div>
+      <TaskCreationCard title="Categorias de tarefas" actionLabel="Criar categoria"
+        onCreate={() => { setCategoryModal("create"); setMessage(""); setError(""); }} />
       <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
         {categories.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
