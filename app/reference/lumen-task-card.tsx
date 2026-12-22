@@ -57,11 +57,10 @@ export function LumenTaskCard({ activity, today, onToggle, durationControls }: {
           <p className="mt-2">{completed ? "Concluída" : schedule} · <time dateTime={date + "T" + time}>{time}</time></p>
         </div>
         <div className="lumen-detail rounded-2xl px-4 py-3 sm:col-span-2">
-          <div className="flex items-center gap-2">
-            <Hourglass size={15} aria-hidden="true" />
-            <span className="font-medium text-(--lumen-text)">Duração estimada</span>
-          </div>
-          {durationControls ?? <p className="mt-2">{durationLabel(estimatedMinutes)}</p>}
+          {durationControls ?? <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-medium text-(--lumen-text)"><Hourglass size={15} className="shrink-0" aria-hidden="true" /> Duração estimada</span>
+            <span className="shrink-0">{durationLabel(estimatedMinutes)}</span>
+          </div>}
         </div>
         <button type="button" className="lumen-complete grid h-11 w-full place-items-center rounded-2xl sm:col-span-2"
           aria-pressed={completed} aria-label={(completed ? "Reabrir " : "Concluir ") + title}

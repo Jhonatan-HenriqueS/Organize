@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Pencil, Play, Square } from "lucide-react";
+import { Hourglass, Pause, Pencil, Play, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Activity } from "../activities";
 import type { DashboardData } from "../data";
@@ -15,7 +15,7 @@ export function elapsedSeconds(activity: Activity, now: number) {
 export function formatElapsed(seconds: number) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor(seconds / 60) % 60;
-  return [hours,minutes,seconds % 60].map((value)=>String(value).padStart(2,"0")).join(":");
+  return [hours, minutes].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
 export function ActivityTimer({ activity,onData,onEditRoutine }: { activity: Activity; onData: (data: DashboardData)=>void; onEditRoutine?: ()=>void }) {
@@ -39,10 +39,13 @@ export function ActivityTimer({ activity,onData,onEditRoutine }: { activity: Act
   const time = elapsedSeconds(activity,now);
   const estimate = (activity.estimatedMinutes ?? 0) * 60;
   const hasActualTime = running || time > 0;
-  return <div className="mt-2 min-w-0">
-    <p className="font-semibold tabular-nums text-(--lumen-text)" aria-label={hasActualTime ? "Tempo realizado" : "Duração estimada"}>
-      {formatElapsed(hasActualTime ? time : estimate)}
-    </p>
+  return <div className="min-w-0">
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-2 font-medium text-(--lumen-text)"><Hourglass size={15} className="shrink-0" aria-hidden="true" /> Duração estimada</span>
+      <span className="shrink-0 font-semibold tabular-nums text-(--lumen-text)" aria-label={hasActualTime ? "Tempo realizado" : "Duração estimada"}>
+        {formatElapsed(hasActualTime ? time : estimate)}
+      </span>
+    </div>
     {hasActualTime && estimate > 0 && <p className="mt-1 text-xs">Estimado: {formatElapsed(estimate)}</p>}
 
     <div className="mt-3 flex flex-wrap gap-2">
