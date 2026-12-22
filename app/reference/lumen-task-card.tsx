@@ -22,18 +22,15 @@ export function LumenTaskCard({ activity, today, onToggle, durationControls }: {
 
   return (
     <article data-kind={kind} className="lumen-task-card group flex h-full min-w-0 flex-col rounded-[28px] p-5 transition duration-300 ease-out motion-safe:hover:-translate-y-1" data-completed={completed}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h4 className="text-lg font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">{title}</h4>
-          <span style={{ "--category-color": activity.categoryColor } as CSSProperties} className="lumen-category mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1">
-            <span className="size-2.5 rounded-full bg-current" aria-hidden="true" />
-            {category}
-          </span>
-          {description && <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-(--lumen-muted) [overflow-wrap:anywhere]">{description}</p>}
-          {completed && <p className="mt-3 flex items-center gap-1 text-xs font-semibold tracking-[0.18em] text-(--lumen-accent) uppercase">Concluída <Check size={16} aria-hidden="true" /></p>}
-        </div>
-        <span className="lumen-kind shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold">{kind === "Rotina" ? "Rotina" : "Ocasional"}</span>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <h4 className="min-w-0 flex-1 text-lg font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">{title}</h4>
+        <span style={{ "--category-color": activity.categoryColor } as CSSProperties} className="lumen-category inline-flex max-w-[60%] min-w-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1">
+          <span className="size-2.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{category}</span>
+        </span>
       </div>
+      {description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-(--lumen-muted) [overflow-wrap:anywhere]">{description}</p>}
+      {completed && <p className="mt-3 flex items-center gap-1 text-xs font-semibold tracking-[0.18em] text-(--lumen-accent) uppercase">Concluída <Check size={16} aria-hidden="true" /></p>}
 
       <div className="mt-6 grid gap-3 text-sm text-(--lumen-muted) sm:grid-cols-2">
         <div className="lumen-detail rounded-2xl px-4 py-3">
