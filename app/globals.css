@@ -342,5 +342,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 479px) {
   .task-dialog .dialog-inner { padding: 20px 16px; }
-  .task-form .task-date-time { grid-template-columns: minmax(0, 1fr); }
+  .task-form .task-date-time input { padding-inline: 8px; font-size: 13px; }
 }

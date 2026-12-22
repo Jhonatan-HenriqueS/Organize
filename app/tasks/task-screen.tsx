@@ -82,6 +82,7 @@ export function TaskForm({
           <label>Data<input type="date" name="date" defaultValue={initialActivity?.date ?? today} readOnly={Boolean(initialActivity)} required /></label>
           <label>Horário<input type="time" name="time" defaultValue={initialActivity?.time} required /></label>
         </div>
+        <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" defaultValue={initialActivity?.estimatedMinutes} min={1} max={1440} step={1} /></label>
         <div className={fixedKind ? "grid gap-3" : "form-row"}>
           {!fixedKind && <label>Tipo<select name="kind" value={kind} onChange={(event) => setKind(event.target.value as Kind)}><option value="Rotina">Rotina</option><option value="Tarefa">Ocasional</option></select></label>}
           <label>Categoria
@@ -100,7 +101,6 @@ export function TaskForm({
             <Button variant={routineDays.length === 7 ? "sun" : "translucentAction"} type="button" className="h-11 min-w-0 px-0 text-xs" aria-label="ALL — Todos os dias" aria-pressed={routineDays.length === 7} onClick={() => setRoutineDays([0,1,2,3,4,5,6])}>ALL</Button>
           </div>
         </fieldset>}
-        <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" defaultValue={initialActivity?.estimatedMinutes} min={1} max={1440} step={1} /></label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <Button variant="sun" size="form" type="submit" disabled={saving}>{saving ? "Salvando..." : "Salvar atividade"}</Button>
       </form>
