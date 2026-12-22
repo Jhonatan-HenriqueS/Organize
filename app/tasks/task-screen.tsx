@@ -2,7 +2,7 @@
 
 import { ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { weekdays, type Activity, type ActivityCategory, type Kind } from "../activities";
+import { type Activity, type ActivityCategory, type Kind } from "../activities";
 import type { DashboardData } from "../data";
 import { deleteActivityCategory, editRoutine } from "../data-actions";
 import { Button } from "../reference/button";
@@ -11,6 +11,9 @@ import { ProductivityContent } from "./productivity";
 import { ActivityTimer } from "./activity-timer";
 import { LumenTaskCard } from "../reference/lumen-task-card";
 import { CategoryColor, TaskCategoryForm, TaskCategoryPicker, TaskDialog } from "./task-category";
+
+const routineDayLabels = ["B", "S", "T", "Q", "Q", "S", "S"];
+const routineDayNames = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
 type TaskSection = "Rotina" | "Ocasional" | "Categorias de tarefas" | "Produtividade";
 
@@ -75,7 +78,7 @@ export function TaskForm({
       <form onSubmit={submit} className="form task-form">
         <label>Título<input name="title" defaultValue={initialActivity?.title} required maxLength={100} placeholder="Ex. Revisar as tarefas da semana" /></label>
         <label>Descrição<textarea name="description" defaultValue={initialActivity?.description} rows={3} maxLength={500} /></label>
-        <div className="form-row">
+        <div className="form-row task-date-time">
           <label>Data<input type="date" name="date" defaultValue={initialActivity?.date ?? today} readOnly={Boolean(initialActivity)} required /></label>
           <label>Horário<input type="time" name="time" defaultValue={initialActivity?.time} required /></label>
         </div>
@@ -89,12 +92,12 @@ export function TaskForm({
             </Button>
           </label>
         </div>
-        {kind === "Rotina" && <fieldset className="space-y-3">
+        {kind === "Rotina" && <fieldset className="min-w-0 space-y-3">
           <legend className="text-sm font-bold">Dias da semana</legend>
-          <div className="flex flex-wrap gap-2">
-            {weekdays.map((day,index) => <Button key={day} type="button" variant={routineDays.includes(index) ? "sun" : "translucentAction"} aria-pressed={routineDays.includes(index)}
-              className="h-10 px-3" onClick={() => setRoutineDays((previous) => previous.includes(index) ? previous.filter((item)=>item!==index) : [...previous,index])}>{day}</Button>)}
-            <Button variant="translucentAction" type="button" className="h-10 px-3" onClick={() => setRoutineDays([0,1,2,3,4,5,6])}>Todos os dias</Button>
+          <div className="task-weekdays">
+            {routineDayLabels.map((day,index) => <Button key={index} aria-label={routineDayNames[index]} type="button" variant={routineDays.includes(index) ? "sun" : "translucentAction"} aria-pressed={routineDays.includes(index)}
+              className="h-11 min-w-0 px-0 text-xs" onClick={() => setRoutineDays((previous) => previous.includes(index) ? previous.filter((item)=>item!==index) : [...previous,index])}>{day}</Button>)}
+            <Button variant={routineDays.length === 7 ? "sun" : "translucentAction"} type="button" className="h-11 min-w-0 px-0 text-xs" aria-label="ALL — Todos os dias" aria-pressed={routineDays.length === 7} onClick={() => setRoutineDays([0,1,2,3,4,5,6])}>ALL</Button>
           </div>
         </fieldset>}
         <label>Duração estimada em minutos<input type="number" name="estimatedMinutes" defaultValue={initialActivity?.estimatedMinutes} min={1} max={1440} step={1} /></label>
@@ -166,7 +169,7 @@ function TaskList({ section, data, today, onData, onCreate, onToggle }: {
           </div>
         ) : (
           <div className="lumen-activities grid gap-7 xl:grid-cols-2">
-            {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} extra={<ActivityTimer activity={activity} onData={onData} onEditRoutine={activity.kind === "Rotina" ? () => setEditingRoutine(activity) : undefined} />} />)}
+            {pageTasks.map((activity) => <LumenTaskCard key={activity.id} activity={activity} today={today} onToggle={onToggle} durationControls={<ActivityTimer activity={activity} onData={onData} onEditRoutine={activity.kind === "Rotina" ? () => setEditingRoutine(activity) : undefined} />} />)}
           </div>
         )}
         {pageCount > 1 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock3, Pause, Pencil, Play, Square } from "lucide-react";
+import { Pause, Pencil, Play, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Activity } from "../activities";
 import type { DashboardData } from "../data";
@@ -37,11 +37,14 @@ export function ActivityTimer({ activity,onData,onEditRoutine }: { activity: Act
     finally { setSaving(false); }
   }
   const time = elapsedSeconds(activity,now);
-  return <div className="lumen-detail mt-3 rounded-2xl p-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="flex items-center gap-2 text-xs font-semibold"><Clock3 size={16}/> Tempo realizado</span>
-      <span className="font-semibold tabular-nums" aria-label="Tempo realizado">{formatElapsed(time)}</span>
-    </div>
+  const estimate = (activity.estimatedMinutes ?? 0) * 60;
+  const hasActualTime = running || time > 0;
+  return <div className="mt-2 min-w-0">
+    <p className="font-semibold tabular-nums text-(--lumen-text)" aria-label={hasActualTime ? "Tempo realizado" : "Duração estimada"}>
+      {formatElapsed(hasActualTime ? time : estimate)}
+    </p>
+    {hasActualTime && estimate > 0 && <p className="mt-1 text-xs">Estimado: {formatElapsed(estimate)}</p>}
+
     <div className="mt-3 flex flex-wrap gap-2">
       {!activity.completed && <>
         <Button variant="translucentAction" className="h-10 flex-1 bg-(--lumen-surface) text-(--lumen-text)" disabled={saving} onClick={()=>void perform(running?"pause":"start")}>{running?<Pause size={15}/>:<Play size={15}/>} {running?"Pausar":time?"Retomar":"Iniciar"}</Button>
@@ -53,7 +56,7 @@ export function ActivityTimer({ activity,onData,onEditRoutine }: { activity: Act
     {error && <p role="alert" className="mt-2 text-xs text-red-500">{error}</p>}
     {manual && <TaskDialog title="Registrar duração" onClose={()=>setManual(false)}>
       <form className="form task-form" onSubmit={(event)=>{event.preventDefault();void perform("manual",Number(new FormData(event.currentTarget).get("minutes")));}}>
-        <label>Tempo realizado em minutos<input name="minutes" type="number" required min={0} max={525600} defaultValue={Math.floor(time/60)}/></label>
+        <label>Tempo realizado em minutos<input name="minutes" type="number" required min={0} max={525600} defaultValue={Math.floor((hasActualTime ? time : estimate)/60)}/></label>
         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
         <Button variant="sun" size="form" type="submit" disabled={saving}>Salvar e concluir</Button>
       </form>

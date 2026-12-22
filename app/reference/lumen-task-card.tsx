@@ -10,11 +10,11 @@ function durationLabel(minutes?: number) {
   return [hours ? hours + "h" : "", remainder ? remainder + " min" : ""].filter(Boolean).join(" ");
 }
 
-export function LumenTaskCard({ activity, today, onToggle, extra }: {
+export function LumenTaskCard({ activity, today, onToggle, durationControls }: {
   activity: Activity;
   today: string;
   onToggle: (id: string) => void;
-  extra?: ReactNode;
+  durationControls?: ReactNode;
 }) {
   const { id, title, kind, category, description, date, time, completed, estimatedMinutes } = activity;
   const weekday = weekdays[new Date(date + "T12:00:00Z").getUTCDay()];
@@ -61,7 +61,7 @@ export function LumenTaskCard({ activity, today, onToggle, extra }: {
             <Hourglass size={15} aria-hidden="true" />
             <span className="font-medium text-(--lumen-text)">Duração estimada</span>
           </div>
-          <p className="mt-2">{durationLabel(estimatedMinutes)}</p>
+          {durationControls ?? <p className="mt-2">{durationLabel(estimatedMinutes)}</p>}
         </div>
         <button type="button" className="lumen-complete grid h-11 w-full place-items-center rounded-2xl sm:col-span-2"
           aria-pressed={completed} aria-label={(completed ? "Reabrir " : "Concluir ") + title}
@@ -69,7 +69,6 @@ export function LumenTaskCard({ activity, today, onToggle, extra }: {
           {completed ? <RotateCcw size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
         </button>
       </div>
-      {extra}
     </article>
   );
 }

@@ -321,3 +321,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .task-form :is(input, select, textarea) { min-height: 52px; border: 0; border-radius: 16px; padding: 12px 20px; box-shadow: 0 10px 26px rgba(255,136,0,.08); }
 .shell[data-theme="dark"] .task-dialog :is([data-variant="glassIcon"],[data-variant="translucentAction"]) { background: var(--input); color: var(--text); }
 @media (min-width: 640px) { .task-dialog .dialog-inner { padding: 32px; } }
+
+/* Native date and time controls have intrinsic widths on iOS Safari. */
+.task-form .task-date-time { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.task-form .task-date-time label { min-width: 0; }
+.task-form .task-date-time input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-min-logical-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.task-form .task-date-time input::-webkit-date-and-time-value { min-width: 0; text-align: left; }
+.task-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: 4px;
+}
+@media (max-width: 479px) {
+  .task-dialog .dialog-inner { padding: 20px 16px; }
+  .task-form .task-date-time { grid-template-columns: minmax(0, 1fr); }
+}

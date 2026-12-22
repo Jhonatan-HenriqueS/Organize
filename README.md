@@ -49,7 +49,7 @@ O Organize utiliza PostgreSQL gerenciado pelo Neon para guardar atividades, cate
 
 As categorias de tarefas são independentes das categorias financeiras. Cada categoria tem nome e cor HEX, escolhida no seletor visual, e vale tanto para rotinas quanto para ocasionais. Cadastre ou edite pelo submenu **Categorias** de Tarefas.
 
-Rotinas recorrentes permitem escolher dias da semana e são geradas até o final da semana atual. Ocorrências anteriores são preservadas. Edições da rotina afetam as futuras ocorrências sem tempo registrado. Inicie, pause, retome ou finalize o cronômetro no card, ou informe o tempo manualmente. A tela **Produtividade** compara tempo estimado, realizado e conclusões por semana e categoria.
+Rotinas recorrentes permitem escolher dias da semana pelas iniciais (ALL seleciona todos os dias) e são geradas até o final da semana atual. Ocorrências anteriores são preservadas. Edições da rotina afetam as futuras ocorrências sem tempo registrado. No card de duração estimada, inicie, pause, retome ou finalize o cronômetro, ou informe o tempo manualmente. A duração definida no cadastro aparece antes de iniciar a contagem. A tela **Produtividade** compara tempo estimado, realizado e conclusões por semana e categoria.
 
 ### Finanças e configurações
 
