@@ -112,12 +112,10 @@ export function GastosContent({ fixed }: { fixed: boolean }) {
         actionSlot={false}
       />
 
-      <div className="flex justify-end">
-        <Button type="button" variant="sun" size="cta" onClick={openCreateExpenseModal}>
-          Criar gasto
-          <Plus size={18} strokeWidth={2.2} />
-        </Button>
-      </div>
+      <Button type="button" variant="sun" size="cta" className="w-full" onClick={openCreateExpenseModal}>
+        Criar gasto
+        <Plus size={18} strokeWidth={2.2} />
+      </Button>
 
       <section className="rounded-[28px] bg-white p-4 shadow-[0_16px_50px_rgba(255,136,0,0.1),0_18px_55px_rgba(45,35,24,0.07)] sm:p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
