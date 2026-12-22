@@ -7,7 +7,8 @@ import { Button } from "../reference/button";
 import { parseCurrencyToCents } from "./currency";
 import { saveExpense } from "../finance-actions";
 import { useFinance } from "./finance-screen";
-import type { FinanceExpense as Expense } from "../finance-types";
+import type { FinanceCategory, FinanceExpense as Expense } from "../finance-types";
+import { ExpenseCategoryModal } from "./ExpenseCategoryModal";
 
 interface EditExpenseModalProps {
   expense: Expense;
@@ -51,17 +52,25 @@ function getInitialRecurrenceMode(recurrenceLabel?: string) {
 }
 
 // Modal de edição de gasto.
-// Gasto comum edita nome e valor; gasto fixo também edita a renovação exibida no card.
+// Gastos comuns e fixos editam nome, valor e categoria; fixos também editam a renovação.
 export function EditExpenseModal({
   expense,
   isOpen,
   onClose,
 }: EditExpenseModalProps) {
-  const { perform } = useFinance();
+  const { data: { categories }, perform } = useFinance();
+  const categoryCloseTimerRef = useRef<number | null>(null);
   const periodCloseTimerRef = useRef<number | null>(null);
   const dayCloseTimerRef = useRef<number | null>(null);
   const [expenseName, setExpenseName] = useState(expense.name);
   const [amount, setAmount] = useState(formatAmountForInput(expense.amountCents));
+  const [selectedCategory, setSelectedCategory] = useState({
+    id: expense.categoryId,
+    name: expense.categoryName,
+    color: expense.categoryColor,
+  });
+  const [isCategoryModalMounted, setIsCategoryModalMounted] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [recurrenceLabel, setRecurrenceLabel] = useState(
     expense.recurrenceLabel ?? "",
   );
@@ -74,6 +83,27 @@ export function EditExpenseModal({
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
   const [isDayModalMounted, setIsDayModalMounted] = useState(false);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
+
+  function openCategoryModal() {
+    if (categoryCloseTimerRef.current) {
+      window.clearTimeout(categoryCloseTimerRef.current);
+    }
+    setIsCategoryModalMounted(true);
+    setIsCategoryModalOpen(true);
+  }
+
+  function closeCategoryModal() {
+    setIsCategoryModalOpen(false);
+    categoryCloseTimerRef.current = window.setTimeout(() => {
+      setIsCategoryModalMounted(false);
+    }, CHILD_MODAL_ANIMATION_MS);
+  }
+
+  function handleSelectCategory(category: FinanceCategory) {
+    setSelectedCategory(category);
+    setMessage("");
+    closeCategoryModal();
+  }
 
   // Abre o modal para informar a quantidade de dias da renovação.
   function openPeriodModal() {
@@ -143,7 +173,7 @@ export function EditExpenseModal({
     }
     setSubmitting(true);
     const result = await perform(() => saveExpense({
-      date: expense.date, categoryId: expense.categoryId, isMonthly: expense.isMonthly,
+      date: expense.date, categoryId: selectedCategory.id, isMonthly: expense.isMonthly,
       id: expense.id,
       name: expenseName,
       amountCents: parseCurrencyToCents(amount),
@@ -251,6 +281,28 @@ export function EditExpenseModal({
                 </div>
               </div>
 
+              <div className="space-y-3">
+                <p className="text-sm font-bold text-slate-950">Categoria</p>
+                <Button
+                  type="button"
+                  onClick={openCategoryModal}
+                  variant="translucentAction"
+                  className="h-13 w-full justify-between gap-3 bg-white/68 px-4 text-left hover:bg-white/86"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="h-6 w-6 shrink-0 rounded-full shadow-[0_5px_12px_rgba(15,23,42,0.12)]"
+                      style={{ backgroundColor: selectedCategory.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-bold text-slate-950">
+                      {selectedCategory.name}
+                    </span>
+                  </span>
+                  <span className="text-xs font-bold text-[#ff7300]">Alterar</span>
+                </Button>
+              </div>
+
               {expense.isMonthly ? (
                 <div className="space-y-3">
                   <p className="text-sm font-bold text-slate-950">Renovação</p>
@@ -298,6 +350,16 @@ export function EditExpenseModal({
           </div>
         </div>
       </div>
+
+      {isCategoryModalMounted ? (
+        <ExpenseCategoryModal
+          categories={categories}
+          isOpen={isCategoryModalOpen}
+          selectedCategoryId={selectedCategory.id}
+          onClose={closeCategoryModal}
+          onSelectCategory={handleSelectCategory}
+        />
+      ) : null}
 
       {isPeriodModalMounted ? (
         <RecurrencePeriodModal

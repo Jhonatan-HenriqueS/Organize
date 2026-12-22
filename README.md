@@ -54,7 +54,7 @@ Rotinas recorrentes permitem escolher dias da semana pelas iniciais (ALL selecio
 ### Finanças e configurações
 
 - Abra **Finanças** no menu para expandir **Gastos comuns**, **Gastos fixos**, **Categorias** e **Relatórios**.
-- Em **Gastos comuns** ou **Gastos fixos**, o botão **Criar gasto** abre diretamente o formulário correspondente. Informe nome, valor, data e categoria, além da renovação para os fixos. Se precisar, cadastre uma categoria diretamente durante o preenchimento. Edite ou exclua gastos nos cards.
+- Em **Gastos comuns** ou **Gastos fixos**, o botão **Criar gasto** abre diretamente o formulário correspondente. Informe nome, valor, data e categoria, além da renovação para os fixos. Se precisar, cadastre uma categoria diretamente durante o preenchimento. Edite nome, valor e categoria ou exclua gastos nos cards. Nos gastos fixos, a edição também permite alterar a renovação.
 - Cada página lista apenas seu tipo de gasto e oferece o filtro por categoria. O resumo mantém o total combinado e o limite da categoria selecionada ou o saldo-base geral, com o subtotal específico da página.
 - Em **Categorias**, cadastre nome, limite em reais e escolha a cor através do seletor visual. Cadastro, edição e exclusão são armazenados no PostgreSQL.
 - Em **Relatórios**, clique em **Exportar relatório das finanças** para baixar o PDF dos gastos ativos do ciclo atual. O documento separa as categorias e ordena economia, limite atingido e excesso, com resumo consolidado e lista de categorias acima do limite. Categorias sem limite definido aparecem ao final. O limite total corresponde ao saldo-base geral, como no filtro Todas em Gastos, e o total gasto inclui todas as despesas ativas.
