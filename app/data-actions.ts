@@ -14,6 +14,13 @@ async function requireSession() {
   if (!await readSession()) redirect("/login");
 }
 
+export async function resetDashboardData(confirmation: string) {
+  await requireSession();
+  if (confirmation !== "confirmar") throw new Error("Confirmação inválida.");
+  await db().query("SELECT public.organize_reset_data($1::text)", [confirmation]);
+  return getDashboardData();
+}
+
 export async function updateBalance(mode: "set" | "add" | "renew", cents: number) {
   await requireSession();
   if (!["set", "add", "renew"].includes(mode) || !Number.isSafeInteger(cents) ||

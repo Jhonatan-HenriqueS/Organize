@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, RefreshCw, Wallet, X } from "lucide-react";
+import { CalendarDays, RefreshCw, TriangleAlert, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -15,16 +15,16 @@ import { Button } from "./reference/button";
 import { DashboardCharts } from "./reference/crm-charts";
 import { DashboardRecords } from "./reference/crm-agenda";
 import { logoutAll, logoutCurrent, refreshSession } from "./auth/actions";
-import { insertActivity, refreshDashboard, scheduleBalanceRenewal, setActivityCompleted, updateBalance } from "./data-actions";
+import { insertActivity, refreshDashboard, resetDashboardData, scheduleBalanceRenewal, setActivityCompleted, updateBalance } from "./data-actions";
 import type { getDashboardData } from "./data";
 import { FinanceScreen } from "./finance/finance-screen";
 import { Popover, PopoverContent, PopoverTrigger } from "./finance/popover";
 import { TaskScreen, TaskForm } from "./tasks/task-screen";
 
 function Dialog({
-  open, onClose, title, children,
+  open, onClose, title, children, closeDisabled = false,
 }: {
-  open: boolean; onClose: () => void; title: string; children: ReactNode;
+  open: boolean; onClose: () => void; title: string; children: ReactNode; closeDisabled?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -39,18 +39,80 @@ function Dialog({
       aria-label={title}
       className={title === "Nova atividade" ? "dialog task-dialog" : "dialog"}
       onClose={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onCancel={(event) => { if (closeDisabled) event.preventDefault(); }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!closeDisabled && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="dialog-inner">
         <div className="dialog-heading">
           <h2>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose}><X size={20} /></button>
+          <button type="button" className="icon-button" aria-label="Fechar" onClick={onClose} disabled={closeDisabled}><X size={20} /></button>
         </div>
         {children}
       </div>
     </dialog>
+  );
+}
+
+function DangerZone({ onReset }: { onReset: (confirmation: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  function openDialog() {
+    setConfirmation("");
+    setError("");
+    setOpen(true);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (confirmation !== "confirmar" || pending) return;
+    setPending(true);
+    setError("");
+    try {
+      await onReset(confirmation);
+      setOpen(false);
+      setConfirmation("");
+    } catch {
+      setError("Não foi possível confirmar a exclusão. Atualize o painel e confira os dados antes de tentar novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="danger-zone" aria-labelledby="danger-zone-title">
+      <h2 id="danger-zone-title" className="flex items-center gap-2 text-xl font-bold">
+        <TriangleAlert size={20} aria-hidden="true" /> Zona de perigo
+      </h2>
+      <div className="danger-zone-card">
+        <div className="min-w-0">
+          <h3 className="font-semibold">Apagar todos os dados</h3>
+          <p className="mt-1 text-sm text-(--muted)">Exclua permanentemente seus registros de rotina e finanças para recomeçar do zero.</p>
+        </div>
+        <button className="secondary-button danger-trigger" type="button" onClick={openDialog}>Apagar todos os dados</button>
+      </div>
+      <Dialog open={open} title="Apagar todos os dados" closeDisabled={pending} onClose={() => setOpen(false)}>
+        {open && (
+          <form className="form" onSubmit={submit}>
+            <p className="danger-warning">Esta ação é definitiva.</p>
+            <p className="text-sm">Serão apagados atividades, rotinas, categorias, gastos, cobranças, históricos e programações. Seu saldo voltará a R$ 0,00. O acesso ao aplicativo e as tabelas do banco serão preservados.</p>
+            <label><span>Digite <strong>confirmar</strong> para continuar.</span>
+              <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
+                autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={pending} required />
+            </label>
+            {error && <p className="danger-warning text-sm" role="alert">{error}</p>}
+            <button type="submit" className="primary-button danger-confirm" disabled={pending || confirmation !== "confirmar"}>
+              {pending ? "Apagando..." : "Apagar definitivamente"}
+            </button>
+            <button type="button" className="secondary-button" disabled={pending} onClick={() => setOpen(false)}>Cancelar</button>
+          </form>
+        )}
+      </Dialog>
+    </section>
   );
 }
 
@@ -173,6 +235,17 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
     window.scrollTo(0, 0);
   }
 
+  async function resetData(confirmation: string) {
+    if (saving.current) throw new Error("Aguarde a operação em andamento.");
+    saving.current = true;
+    try {
+      applyData(await resetDashboardData(confirmation));
+      setFeedback("Todos os dados foram apagados.");
+    } finally {
+      saving.current = false;
+    }
+  }
+
   async function saveBalance(mode: "set" | "add" | "renew", cents: number) {
     if (saving.current) return;
     saving.current = true;
@@ -286,6 +359,7 @@ export function Dashboard({ initialTime, profile, initialData }: { initialTime: 
             </div>
           </section>
         )}
+        {screen === "Configurações" && <DangerZone onReset={resetData} />}
         {tasksScreen && <TaskScreen key={screen} section={screen} data={data} today={today} onData={applyData} onCreate={() => setDialog("activity")} onToggle={toggleActivity} />}
         {(screen === "Gastos comuns" || screen === "Gastos fixos" || screen === "Categorias" || screen === "Relatórios" || screen === "Histórico") && <FinanceScreen section={screen} data={data} onData={applyData} /> }
       </main>

@@ -349,3 +349,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 767px), (pointer: coarse) {
   :root :is(input, select, textarea) { font-size: 16px; }
 }
+
+
+.danger-zone { --danger-text: #ff9298; --danger-border: #a5444c; }
+.shell[data-theme="light"] .danger-zone { --danger-text: #a71924; --danger-border: #d8535d; }
+.danger-zone > h2 { color: var(--danger-text); margin-bottom: 12px; }
+.danger-zone-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--danger-border);
+  border-radius: 16px;
+}
+.danger-zone .danger-trigger { color: var(--danger-text); border-color: var(--danger-border); }
+.danger-zone .danger-trigger:hover { background: color-mix(in srgb, var(--danger-border) 15%, var(--input)); }
+.danger-zone .danger-warning { color: var(--danger-text); font-weight: 650; }
+.danger-zone .danger-confirm { background: #b4232c; color: white; }
+@media (min-width: 640px) {
+  .danger-zone-card { flex-direction: row; align-items: center; justify-content: space-between; }
+  .danger-zone .danger-trigger { flex-shrink: 0; }
+}
